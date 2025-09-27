@@ -1,0 +1,3406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交通費精算システム</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .form-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .subsection {
+            background: rgba(102, 126, 234, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .subsection h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+        
+        .cost-input-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .cost-input-group input {
+            flex: 1;
+            margin-right: 8px;
+        }
+        
+        .cost-input-group .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        
+        .entry-actions {
+            margin-top: 15px;
+            text-align: right;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        
+        .entry-actions .btn {
+            margin-left: 0;
+        }
+        
+        .confirmed-entry {
+            opacity: 0.8;
+            border: 2px solid #28a745;
+            background-color: #f8fff9;
+        }
+        
+        .confirmed-entry h3 {
+            color: #28a745;
+        }
+        
+        .template-section {
+            background: rgba(23, 162, 184, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(23, 162, 184, 0.3);
+        }
+        
+        .template-info {
+            display: block;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #6c757d;
+        }
+        
+        .template-actions {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .template-status {
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 11px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin: 10px 5px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        .btn-secondary {
+            background: linear-gradient(45deg, #6c757d, #495057);
+        }
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 14px;
+            border-radius: 5px;
+            margin: 2px;
+        }
+        .expense-entry {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s ease;
+        }
+        .expense-entry:hover {
+            border-color: #667eea;
+        }
+        .expense-entry h3 {
+            margin-top: 0;
+            color: #495057;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+        .total-section {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .total-amount {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-weight: 500;
+            border: 2px solid transparent;
+            animation: fadeIn 0.3s ease-in;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #f5c6cb;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #statusMessage {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            max-width: 350px;
+            pointer-events: auto;
+        }
+        .favorite-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: border-color 0.3s ease;
+        }
+        .favorite-item:hover {
+            border-color: #667eea;
+        }
+        .favorite-info {
+            flex-grow: 1;
+        }
+        .favorite-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .favorite-details {
+            font-size: 14px;
+            color: #6c757d;
+        }
+        .favorite-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* エラー表示用のスタイル */
+        .error-field {
+            border: 2px solid #ff4444 !important;
+            background-color: #ffe6e6 !important;
+        }
+
+        .error-message {
+            color: #ff4444;
+            font-size: 12px;
+            margin-top: 5px;
+            font-weight: bold;
+            padding: 5px 10px;
+            background-color: #ffe6e6;
+            border: 1px solid #ff4444;
+            border-radius: 4px;
+            display: block;
+        }
+        .field-container {
+            position: relative;
+        }
+
+        .field-error {
+            position: relative;
+        }
+
+        /* 決定済みエントリのスタイル */
+        .confirmed-entry {
+            padding: 10px;
+            margin: 5px 0;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+        }
+
+        .confirmed-entry-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .entry-summary {
+            font-size: 14px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .entry-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        /* 決定済みエントリの編集ボタン */
+        .confirmed-entry .btn-secondary {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        /* テンプレートエラーメッセージ */
+        .template-error-message {
+            color: #dc3545;
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+        }
+
+        /* 無効化された入力フォーム */
+        .expense-entry input:disabled,
+        .expense-entry select:disabled {
+            background-color: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>交通費精算システム</h1>
+        
+        <!-- 基本情報セクション -->
+        <div class="form-section">
+            <h2>基本情報</h2>
+            <div class="row">
+                <div class="form-group">
+                    <label for="name">氏名</label>
+                    <input type="text" id="name" value="野中美幸" placeholder="氏名を入力">
+                </div>
+                <div class="form-group">
+                    <label for="department">所属</label>
+                    <input type="text" id="department" value="自立アシスト(南)/自立アシスト(東)" placeholder="所属部門">
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label for="month">該当年月</label>
+                    <input type="month" id="month" value="2025-09">
+                </div>
+                <div class="form-group">
+                    <label for="submitDate">提出日</label>
+                    <input type="date" id="submitDate" value="2025-09-20">
+                </div>
+            </div>
+        </div>
+
+        <!-- よく行く場所の登録セクション -->
+        <div class="form-section">
+            <h2>よく行く場所の管理</h2>
+            <div class="row">
+                <div class="form-group">
+                    <label for="favoriteName">場所名</label>
+                    <input type="text" id="favoriteName" placeholder="例：事務局">
+                </div>
+                <div class="form-group">
+                    <label for="favoriteStation">出発</label>
+                    <input type="text" id="favoriteStation" placeholder="例：梅田">
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label for="favoriteTransport">交通手段</label>
+                    <select id="favoriteTransport">
+                        <option value="">選択してください</option>
+                        <option value="地下鉄">地下鉄</option>
+                        <option value="バス">バス</option>
+                        <option value="JR">JR</option>
+                        <option value="地下鉄/JR">地下鉄/JR</option>
+                        <option value="バス/地下鉄">バス/地下鉄</option>
+                        <option value="JR/バス">JR/バス</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="favoriteFromStation">到着</label>
+                    <input type="text" id="favoriteFromStation" placeholder="例：天満橋">
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>交通費</label>
+                    <div class="cost-input-group">
+                        <input type="number" id="favoriteCost" placeholder="例：190">
+                        <button type="button" onclick="App.openTransitSearchForFavorite()" class="btn btn-small">検索</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn" onclick="App.addFavoritePlace()">+ よく行く場所を登録</button>
+            
+            <div id="favoritesList" style="margin-top: 20px;"></div>
+        </div>
+
+        <!-- 交通費入力セクション -->
+        <div class="form-section">
+            <h2>交通費入力</h2>
+            
+            <!-- テンプレートファイル読み込み -->
+            <div class="template-section">
+                <button type="button" class="btn btn-info" onclick="App.loadTemplateFile()">📁 空のフォーマットテンプレートを読み込み</button>
+                <span class="template-info">空のエクセルテンプレートファイルを読み込んで、そのフォーマットで出力できます</span>
+                <div class="template-actions">
+                    <button type="button" class="btn btn-secondary btn-small" onclick="App.clearTemplate()">テンプレートをクリア</button>
+                    <span class="template-status" id="templateStatus">テンプレート未読み込み</span>
+                </div>
+            </div>
+            
+            <!-- 通勤交通費セクション -->
+            <div class="subsection" id="commutingSection">
+                <h3>通勤交通費</h3>
+                <div id="commutingEntries"></div>
+                <button type="button" class="btn" onclick="App.addCommutingEntry()">+ 通勤交通費を追加</button>
+            </div>
+            
+            <!-- 移動にかかる交通費セクション -->
+            <div class="subsection" id="travelSection">
+                <h3>移動にかかる交通費</h3>
+                <div id="travelEntries"></div>
+                <button type="button" class="btn" onclick="App.addTravelEntry()">+ 移動交通費を追加</button>
+            </div>
+        </div>
+
+        <!-- 合計・操作セクション -->
+        <div class="total-section">
+            <h3>合計交通費</h3>
+            <div class="total-amount" id="totalAmount">¥0</div>
+            <button type="button" class="btn" onclick="App.generateExcel()" style="background: rgba(255,255,255,0.2); margin: 10px;">エクセル生成</button>
+            <button type="button" class="btn" onclick="App.openSlackLogin()" style="background: rgba(255,255,255,0.2); margin: 10px;">Slack送信</button>
+        </div>
+
+        <div id="statusMessage"></div>
+    </div>
+
+    <script>
+        // アプリケーション全体を管理するオブジェクト
+        const App = {
+            commutingCount: 0,
+            travelCount: 0,
+            statusTimer: null,
+            templateWorkbook: null,
+            templateFileName: null,
+            favoritePlaces: [],
+            favoriteIdCounter: 1,
+
+            // 初期化
+            init: function() {
+                this.displayFavoritePlaces();
+                this.calculateTotal();
+                this.updateTemplateStatus();
+            },
+
+
+            // 通勤交通費エントリを追加
+            addCommutingEntry: function() {
+                this.commutingCount++;
+                const container = document.getElementById('commutingEntries');
+                const entry = document.createElement('div');
+                entry.className = 'expense-entry';
+                entry.id = `commuting-${this.commutingCount}`;
+                
+                entry.innerHTML = `
+                    <h3>
+                        通勤交通費 #${this.commutingCount}
+                        <button type="button" class="remove-btn" onclick="App.removeCommutingEntry(${this.commutingCount})">削除</button>
+                    </h3>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>日付</label>
+                            <input type="date" id="commuting-date-${this.commutingCount}" onchange="App.updateWeekday('commuting', ${this.commutingCount}); App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>曜日</label>
+                            <input type="text" id="commuting-weekday-${this.commutingCount}" class="form-control" readonly>
+                        </div>
+                    </div>
+                    <div class="quick-set-section">
+                        <label>よく行く場所から選択:</label>
+                        <select id="commuting-quickSet-${this.commutingCount}" onchange="App.setQuickDestination(${this.commutingCount}, 'commuting')">
+                            <option value="">よく行く場所を選択</option>
+                        </select>
+                    </div>
+                    <div class="row-3">
+                        <div class="form-group">
+                            <label>交通手段</label>
+                            <select id="commuting-transport-${this.commutingCount}" onchange="App.calculateTotal()">
+                                <option value="">選択してください</option>
+                                <option value="地下鉄">地下鉄</option>
+                                <option value="バス">バス</option>
+                                <option value="JR">JR</option>
+                                <option value="地下鉄/JR">地下鉄/JR</option>
+                                <option value="バス/地下鉄">バス/地下鉄</option>
+                                <option value="JR/バス">JR/バス</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>出発地</label>
+                            <input type="text" id="commuting-departure-${this.commutingCount}" placeholder="例：梅田" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>到着地</label>
+                            <input type="text" id="commuting-arrival-${this.commutingCount}" placeholder="例：大国町" onchange="App.calculateTotal()">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>交通費</label>
+                            <div class="cost-input-group">
+                                <input type="number" id="commuting-cost-${this.commutingCount}" placeholder="例：240" onchange="App.calculateTotal()">
+                                <button type="button" onclick="App.openTransitSearch(${this.commutingCount}, 'commuting')" class="btn btn-small">検索</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="entry-actions">
+                        <button type="button" onclick="App.confirmEntry('commuting', ${this.commutingCount})" class="btn btn-primary">決定</button>
+                        <button type="button" onclick="App.editEntry('commuting', ${this.commutingCount})" class="btn btn-secondary" style="display: none;">編集</button>
+                    </div>
+                `;
+                
+                container.appendChild(entry);
+                this.updateQuickSetOptions(this.commutingCount, 'commuting');
+                this.showStatus('通勤交通費エントリを追加しました', 'success');
+            },
+
+            // 移動交通費エントリを追加
+            addTravelEntry: function() {
+                this.travelCount++;
+                const container = document.getElementById('travelEntries');
+                const entry = document.createElement('div');
+                entry.className = 'expense-entry';
+                entry.id = `travel-${this.travelCount}`;
+                
+                entry.innerHTML = `
+                    <h3>
+                        移動交通費 #${this.travelCount}
+                        <button type="button" class="remove-btn" onclick="App.removeTravelEntry(${this.travelCount})">削除</button>
+                    </h3>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>日付</label>
+                            <input type="date" id="travel-date-${this.travelCount}" onchange="App.updateWeekday('travel', ${this.travelCount}); App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>曜日</label>
+                            <input type="text" id="travel-weekday-${this.travelCount}" class="form-control" readonly>
+                        </div>
+                    </div>
+                    <div class="quick-set-section">
+                        <label>よく行く場所から選択:</label>
+                        <select id="travel-quickSet-${this.travelCount}" onchange="App.setQuickDestination(${this.travelCount}, 'travel')">
+                            <option value="">よく行く場所を選択</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>行き先</label>
+                            <input type="text" id="travel-destination-${this.travelCount}" placeholder="例：○○区生徒宅" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>交通手段</label>
+                            <select id="travel-transport-${this.travelCount}" onchange="App.calculateTotal()">
+                                <option value="">選択してください</option>
+                                <option value="地下鉄">地下鉄</option>
+                                <option value="バス">バス</option>
+                                <option value="JR">JR</option>
+                                <option value="地下鉄/JR">地下鉄/JR</option>
+                                <option value="バス/地下鉄">バス/地下鉄</option>
+                                <option value="JR/バス">JR/バス</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row-2">
+                        <div class="form-group">
+                            <label>出発地</label>
+                            <input type="text" id="travel-departure-${this.travelCount}" placeholder="例：梅田" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>到着地</label>
+                            <input type="text" id="travel-arrival-${this.travelCount}" placeholder="例：大国町" onchange="App.calculateTotal()">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>交通費</label>
+                            <div class="cost-input-group">
+                                <input type="number" id="travel-cost-${this.travelCount}" placeholder="例：240" onchange="App.calculateTotal()">
+                                <button type="button" onclick="App.openTransitSearch(${this.travelCount}, 'travel')" class="btn btn-small">検索</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>その他詳細</label>
+                        <textarea id="travel-details-${this.travelCount}" placeholder="備考があれば入力してください" onchange="App.calculateTotal()"></textarea>
+                    </div>
+                    <div class="entry-actions">
+                        <button type="button" onclick="App.confirmEntry('travel', ${this.travelCount})" class="btn btn-primary">決定</button>
+                        <button type="button" onclick="App.editEntry('travel', ${this.travelCount})" class="btn btn-secondary" style="display: none;">編集</button>
+                    </div>
+                `;
+                
+                container.appendChild(entry);
+                this.updateQuickSetOptions(this.travelCount, 'travel');
+                this.showStatus('移動交通費エントリを追加しました', 'success');
+            },
+
+            // 通勤交通費エントリを削除
+            removeCommutingEntry: function(id) {
+                const entry = document.getElementById(`commuting-${id}`);
+                if (entry) {
+                    entry.remove();
+                    this.calculateTotal();
+                    this.showStatus('通勤交通費エントリを削除しました', 'info');
+                }
+            },
+
+            // 移動交通費エントリを削除
+            removeTravelEntry: function(id) {
+                const entry = document.getElementById(`travel-${id}`);
+                if (entry) {
+                    entry.remove();
+                    this.calculateTotal();
+                    this.showStatus('移動交通費エントリを削除しました', 'info');
+                }
+            },
+
+            // エントリを決定（表示を小さくする）
+            confirmEntry: function(type, id) {
+                console.log('confirmEntry called:', type, id);
+                const entry = document.getElementById(`${type}-${id}`);
+                if (!entry) {
+                    console.log('Entry not found:', `${type}-${id}`);
+                    return;
+                }
+
+                // 必須項目をチェック
+                const prefix = type === 'commuting' ? 'commuting-' : 'travel-';
+                const requiredFields = [
+                    { id: `${prefix}date-${id}`, name: '日付' },
+                    { id: `${prefix}weekday-${id}`, name: '曜日' },
+                    { id: `${prefix}transport-${id}`, name: '交通手段' },
+                    { id: `${prefix}departure-${id}`, name: '出発地' },
+                    { id: `${prefix}arrival-${id}`, name: '到着地' },
+                    { id: `${prefix}cost-${id}`, name: '交通費' }
+                ];
+
+                if (type === 'travel') {
+                    requiredFields.push({ id: `${prefix}destination-${id}`, name: '行き先' });
+                }
+
+                console.log('Checking required fields:', requiredFields);
+                const missingFields = [];
+                for (const field of requiredFields) {
+                    const element = document.getElementById(field.id);
+                    console.log(`Checking field ${field.id}:`, element ? element.value : 'element not found');
+                    if (!element || !element.value.trim()) {
+                        missingFields.push(field.name);
+                    }
+                }
+
+                console.log('Missing fields:', missingFields);
+                if (missingFields.length > 0) {
+                    // 既存のエラーメッセージをクリア
+                    this.clearFieldErrors(type, id);
+                    
+                    // 各未入力項目にエラーメッセージを表示
+                    for (const field of requiredFields) {
+                        const element = document.getElementById(field.id);
+                        if (!element || !element.value.trim()) {
+                            this.showFieldError(element, `${field.name}を入力してください`);
+                        }
+                    }
+                    return;
+                }
+
+                // エラーメッセージをクリア
+                this.clearFieldErrors(type, id);
+
+                // 入力値を取得
+                const date = document.getElementById(`${prefix}date-${id}`).value;
+                const departure = document.getElementById(`${prefix}departure-${id}`).value;
+                const arrival = document.getElementById(`${prefix}arrival-${id}`).value;
+                const cost = document.getElementById(`${prefix}cost-${id}`).value;
+                const destination = type === 'travel' ? document.getElementById(`${prefix}destination-${id}`).value : '';
+
+                // 入力値を取得
+                const weekday = document.getElementById(`${prefix}weekday-${id}`).value;
+                const transport = document.getElementById(`${prefix}transport-${id}`).value;
+                const details = type === 'travel' ? document.getElementById(`${prefix}details-${id}`).value : '';
+
+                // エントリの内容を簡潔な表示に変更
+                const displayText = type === 'travel' 
+                    ? `${date} ${destination}: ${departure} → ${arrival} (¥${cost})`
+                    : `${date}: ${departure} → ${arrival} (¥${cost})`;
+                
+                // データをエントリ要素に保存
+                entry.dataset.date = date;
+                entry.dataset.weekday = weekday;
+                entry.dataset.transport = transport;
+                entry.dataset.departure = departure;
+                entry.dataset.arrival = arrival;
+                entry.dataset.destination = destination;
+                entry.dataset.cost = cost;
+                entry.dataset.details = details;
+                
+                entry.innerHTML = `
+                    <div class="confirmed-entry-content">
+                        <div class="entry-summary">${displayText}</div>
+                        <div class="entry-actions">
+                            <button type="button" onclick="App.editEntry('${type}', ${id})" class="btn btn-secondary">編集</button>
+                        </div>
+                    </div>
+                `;
+
+                // エントリのスタイルを変更（小さくする）
+                entry.classList.add('confirmed-entry');
+                
+                // 合計を再計算
+                this.calculateTotal();
+                
+                this.showStatus('エントリを決定しました', 'success');
+            },
+
+            // エントリを編集モードに戻す
+            editEntry: function(type, id) {
+                const entry = document.getElementById(`${type}-${id}`);
+                if (!entry) return;
+
+                // エントリのスタイルを元に戻す
+                entry.classList.remove('confirmed-entry');
+
+                // 保存されたデータを取得
+                const date = entry.dataset.date || '';
+                const weekday = entry.dataset.weekday || '';
+                const transport = entry.dataset.transport || '';
+                const departure = entry.dataset.departure || '';
+                const arrival = entry.dataset.arrival || '';
+                const destination = entry.dataset.destination || '';
+                const cost = entry.dataset.cost || '';
+                const details = entry.dataset.details || '';
+
+                // 元のフォーム表示に戻す
+                if (type === 'commuting') {
+                    const prefix = 'commuting-';
+                    entry.innerHTML = `
+                        <div class="form-group">
+                            <label>日付</label>
+                            <input type="date" id="${prefix}date-${id}" value="${date}" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>曜日</label>
+                            <select id="${prefix}weekday-${id}" onchange="App.calculateTotal()">
+                                <option value="">選択してください</option>
+                                <option value="月" ${weekday === '月' ? 'selected' : ''}>月</option>
+                                <option value="火" ${weekday === '火' ? 'selected' : ''}>火</option>
+                                <option value="水" ${weekday === '水' ? 'selected' : ''}>水</option>
+                                <option value="木" ${weekday === '木' ? 'selected' : ''}>木</option>
+                                <option value="金" ${weekday === '金' ? 'selected' : ''}>金</option>
+                                <option value="土" ${weekday === '土' ? 'selected' : ''}>土</option>
+                                <option value="日" ${weekday === '日' ? 'selected' : ''}>日</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>交通手段</label>
+                            <select id="${prefix}transport-${id}" onchange="App.calculateTotal()">
+                                <option value="">選択してください</option>
+                                <option value="電車" ${transport === '電車' ? 'selected' : ''}>電車</option>
+                                <option value="バス" ${transport === 'バス' ? 'selected' : ''}>バス</option>
+                                <option value="タクシー" ${transport === 'タクシー' ? 'selected' : ''}>タクシー</option>
+                                <option value="その他" ${transport === 'その他' ? 'selected' : ''}>その他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>出発地</label>
+                            <input type="text" id="${prefix}departure-${id}" value="${departure}" placeholder="例：梅田" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>到着地</label>
+                            <input type="text" id="${prefix}arrival-${id}" value="${arrival}" placeholder="例：大国町" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>交通費</label>
+                            <div class="cost-input-group">
+                                <input type="number" id="${prefix}cost-${id}" value="${cost}" placeholder="例：240" onchange="App.calculateTotal()">
+                                <button type="button" onclick="App.openTransitSearch(${id}, 'commuting')" class="btn btn-small">検索</button>
+                            </div>
+                        </div>
+                        <div class="entry-actions">
+                            <button type="button" onclick="App.confirmEntry('commuting', ${id})" class="btn btn-primary">決定</button>
+                            <button type="button" onclick="App.editEntry('commuting', ${id})" class="btn btn-secondary" style="display: none;">編集</button>
+                        </div>
+                    `;
+                } else {
+                    const prefix = 'travel-';
+                    entry.innerHTML = `
+                        <div class="form-group">
+                            <label>日付</label>
+                            <input type="date" id="${prefix}date-${id}" value="${date}" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>曜日</label>
+                            <select id="${prefix}weekday-${id}" onchange="App.calculateTotal()">
+                                <option value="">選択してください</option>
+                                <option value="月" ${weekday === '月' ? 'selected' : ''}>月</option>
+                                <option value="火" ${weekday === '火' ? 'selected' : ''}>火</option>
+                                <option value="水" ${weekday === '水' ? 'selected' : ''}>水</option>
+                                <option value="木" ${weekday === '木' ? 'selected' : ''}>木</option>
+                                <option value="金" ${weekday === '金' ? 'selected' : ''}>金</option>
+                                <option value="土" ${weekday === '土' ? 'selected' : ''}>土</option>
+                                <option value="日" ${weekday === '日' ? 'selected' : ''}>日</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>行き先</label>
+                            <input type="text" id="${prefix}destination-${id}" value="${destination}" placeholder="例：○○区生徒宅" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>交通手段</label>
+                            <select id="${prefix}transport-${id}" onchange="App.calculateTotal()">
+                                <option value="">選択してください</option>
+                                <option value="電車" ${transport === '電車' ? 'selected' : ''}>電車</option>
+                                <option value="バス" ${transport === 'バス' ? 'selected' : ''}>バス</option>
+                                <option value="タクシー" ${transport === 'タクシー' ? 'selected' : ''}>タクシー</option>
+                                <option value="その他" ${transport === 'その他' ? 'selected' : ''}>その他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>出発地</label>
+                            <input type="text" id="${prefix}departure-${id}" value="${departure}" placeholder="例：梅田" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>到着地</label>
+                            <input type="text" id="${prefix}arrival-${id}" value="${arrival}" placeholder="例：大国町" onchange="App.calculateTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>交通費</label>
+                            <div class="cost-input-group">
+                                <input type="number" id="${prefix}cost-${id}" value="${cost}" placeholder="例：240" onchange="App.calculateTotal()">
+                                <button type="button" onclick="App.openTransitSearch(${id}, 'travel')" class="btn btn-small">検索</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>その他詳細</label>
+                            <textarea id="${prefix}details-${id}" placeholder="備考があれば入力してください" onchange="App.calculateTotal()">${details}</textarea>
+                        </div>
+                        <div class="entry-actions">
+                            <button type="button" onclick="App.confirmEntry('travel', ${id})" class="btn btn-primary">決定</button>
+                            <button type="button" onclick="App.editEntry('travel', ${id})" class="btn btn-secondary" style="display: none;">編集</button>
+                        </div>
+                    `;
+                }
+                
+                // 合計を再計算
+                this.calculateTotal();
+                
+                this.showStatus('編集モードに切り替えました', 'info');
+            },
+
+            // テンプレートファイルを読み込み
+            loadTemplateFile: function() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.xlsx,.xls';
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        this.processTemplateFile(file);
+                    }
+                };
+                input.click();
+            },
+
+            // テンプレートファイルを処理
+            processTemplateFile: function(file) {
+                this.showStatus('テンプレートファイルを読み込み中...', 'info');
+                
+                // ファイル名から月を抽出
+                const fileName = file.name;
+                const monthMatch = fileName.match(/(\d{4})年(\d{1,2})月/);
+                if (monthMatch) {
+                    const year = monthMatch[1];
+                    const month = monthMatch[2].padStart(2, '0');
+                    document.getElementById('month').value = `${year}-${month}`;
+                }
+                
+                // ファイルを読み込んで解析
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        this.parseTemplateFile(e.target.result, fileName);
+                    } catch (error) {
+                        console.error('ファイル解析エラー:', error);
+                        this.showStatus('ファイルの読み込みに失敗しました', 'error');
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            },
+
+            // テンプレートファイルを解析
+            parseTemplateFile: function(arrayBuffer, fileName) {
+                try {
+                    const workbook = new ExcelJS.Workbook();
+                    workbook.xlsx.load(arrayBuffer).then(() => {
+                        this.templateWorkbook = workbook; // テンプレートを保存
+                        this.templateFileName = fileName;
+                        
+                        // デバッグ: ワークシートの詳細情報を表示
+                        console.log('=== テンプレートファイル解析結果 ===');
+                        console.log('ファイル名:', fileName);
+                        console.log('ワークシート数:', workbook.worksheets.length);
+                        
+                        workbook.worksheets.forEach((sheet, index) => {
+                            console.log(`ワークシート ${index + 1}:`);
+                            console.log(`  名前: "${sheet.name}"`);
+                            console.log(`  行数: ${sheet.rowCount}`);
+                            console.log(`  列数: ${sheet.columnCount}`);
+                            console.log(`  状態: ${sheet.state}`);
+                        });
+                        
+                        // 既存のデータをクリア
+                        this.clearAllEntries();
+                        
+                        // テンプレートの状態を更新
+                        this.updateTemplateStatus();
+                        
+                        this.showStatus('空のテンプレートファイルを読み込みました。入力したデータはこのフォーマットで出力されます。', 'success');
+                    }).catch(error => {
+                        console.error('ExcelJS読み込みエラー:', error);
+                        this.showStatus('ファイルの読み込みに失敗しました', 'error');
+                    });
+                } catch (error) {
+                    console.error('ファイル解析エラー:', error);
+                    this.showStatus('ファイルの読み込みに失敗しました', 'error');
+                }
+            },
+
+            // テンプレートをクリア
+            clearTemplate: function() {
+                this.templateWorkbook = null;
+                this.templateFileName = null;
+                this.updateTemplateStatus();
+                this.showStatus('テンプレートをクリアしました。通常のフォーマットで出力されます。', 'info');
+            },
+
+            // テンプレートステータスを更新
+            updateTemplateStatus: function() {
+                const statusElement = document.getElementById('templateStatus');
+                if (statusElement) {
+                    if (this.templateWorkbook) {
+                        statusElement.textContent = `テンプレート読み込み済み: ${this.templateFileName}`;
+                        statusElement.style.color = '#28a745';
+                        // エラーメッセージをクリア
+                        this.clearTemplateError();
+                    } else {
+                        statusElement.textContent = 'テンプレート未読み込み';
+                        statusElement.style.color = '#dc3545';
+                        // エラーメッセージを表示
+                        this.showTemplateError('テンプレートファイルを選択してください');
+                    }
+                }
+                
+                // 入力フォームの有効/無効を切り替え
+                this.toggleInputForms();
+            },
+
+            // テンプレートエラーメッセージを表示
+            showTemplateError: function(message) {
+                const templateSection = document.querySelector('.template-section');
+                if (templateSection) {
+                    // 既存のエラーメッセージを削除
+                    this.clearTemplateError();
+                    
+                    // エラーメッセージを追加
+                    const errorDiv = document.createElement('div');
+                    errorDiv.id = 'templateErrorMessage';
+                    errorDiv.className = 'template-error-message';
+                    errorDiv.textContent = message;
+                    templateSection.appendChild(errorDiv);
+                }
+            },
+
+            // テンプレートエラーメッセージをクリア
+            clearTemplateError: function() {
+                const errorMessage = document.getElementById('templateErrorMessage');
+                if (errorMessage) {
+                    errorMessage.remove();
+                }
+            },
+
+            // 入力フォームの有効/無効を切り替え
+            toggleInputForms: function() {
+                const isTemplateLoaded = !!this.templateWorkbook;
+                
+                // 通勤交通費セクション
+                const commutingSection = document.getElementById('commutingSection');
+                if (commutingSection) {
+                    const inputs = commutingSection.querySelectorAll('input, select, button');
+                    inputs.forEach(input => {
+                        if (input.type === 'button' && input.textContent.includes('追加')) {
+                            // 追加ボタンは常に有効
+                            input.disabled = false;
+                        } else {
+                            input.disabled = !isTemplateLoaded;
+                        }
+                    });
+                }
+                
+                // 移動交通費セクション
+                const travelSection = document.getElementById('travelSection');
+                if (travelSection) {
+                    const inputs = travelSection.querySelectorAll('input, select, button');
+                    inputs.forEach(input => {
+                        if (input.type === 'button' && input.textContent.includes('追加')) {
+                            // 追加ボタンは常に有効
+                            input.disabled = false;
+                        } else {
+                            input.disabled = !isTemplateLoaded;
+                        }
+                    });
+                }
+            },
+
+            // 全てのエントリをクリア
+            clearAllEntries: function() {
+                document.getElementById('commutingEntries').innerHTML = '';
+                document.getElementById('travelEntries').innerHTML = '';
+                this.commutingCount = 0;
+                this.travelCount = 0;
+                this.calculateTotal();
+            },
+
+
+            // テンプレートを使用してエクセルを生成
+            generateExcelWithTemplate: async function(basicInfo, entries) {
+                try {
+                    // テンプレートを直接使用（コピーしない）
+                    const workbook = this.templateWorkbook;
+                    
+                    // テンプレートの全ワークシートを取得
+                    const templateSheets = workbook.worksheets;
+                    if (templateSheets.length === 0) {
+                        this.showStatus('テンプレートファイルにワークシートが見つかりません', 'error');
+                        return;
+                    }
+                    
+                    console.log(`テンプレートのワークシート数: ${templateSheets.length}`);
+                    console.log('テンプレートを直接使用します（フォーマットを完全に維持）');
+                    
+                    // 交通費データを挿入するワークシートを特定
+                    let targetWorksheet;
+                    
+                    // ワークシート名で交通費用のシートを探す
+                    const transportSheetNames = ['B交通費 8', 'B交通費', '交通費', 'Transport', 'transport', 'Sheet4', '交通費精算'];
+                    let transportSheet = null;
+                    
+                    for (const sheetName of transportSheetNames) {
+                        transportSheet = workbook.getWorksheet(sheetName);
+                        if (transportSheet) {
+                            console.log(`交通費用ワークシート "${sheetName}" が見つかりました`);
+                            break;
+                        }
+                    }
+                    
+                    if (transportSheet) {
+                        targetWorksheet = transportSheet;
+                        console.log('交通費専用ワークシートにデータを挿入します');
+                    } else if (templateSheets.length >= 4) {
+                        // 4ページ目（インデックス3）を使用
+                        targetWorksheet = workbook.getWorksheet(templateSheets[3].name || 'Sheet4');
+                        console.log('4ページ目のワークシートに交通費データを挿入します');
+                        
+                        // 4ページ目のワークシート名を「交通費○月」に変更
+                        if (basicInfo.month) {
+                            const monthStr = basicInfo.month.replace('-', '年') + '月';
+                            const newSheetName = `交通費${monthStr}`;
+                            targetWorksheet.name = newSheetName;
+                            console.log(`4ページ目のワークシート名を「${newSheetName}」に変更しました`);
+                        }
+                    } else if (templateSheets.length >= 2) {
+                        // 2ページ目（インデックス1）を使用
+                        targetWorksheet = workbook.getWorksheet(templateSheets[1].name || 'Sheet2');
+                        console.log('2ページ目のワークシートに交通費データを挿入します');
+                    } else {
+                        // 1ページ目しかない場合は1ページ目を使用
+                        targetWorksheet = workbook.getWorksheet(templateSheets[0].name || 'Sheet1');
+                        console.log('1ページ目のワークシートに交通費データを挿入します');
+                    }
+                    
+                    if (!targetWorksheet) {
+                        this.showStatus('交通費データを挿入するワークシートが見つかりません', 'error');
+                        return;
+                    }
+
+                    // 基本情報を更新（交通費データと同じワークシート）
+                    if (targetWorksheet) {
+                        this.updateBasicInfoInTemplate(targetWorksheet, basicInfo);
+                    }
+                    
+                    // 交通費データを挿入（4ページ目）- テンプレートのフォーマットを維持
+                    this.insertExpenseDataInTemplate(targetWorksheet, entries);
+                    
+                    // ファイルをダウンロード
+                    const buffer = await workbook.xlsx.writeBuffer();
+                    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    
+                    const monthStr = basicInfo.month ? basicInfo.month.replace('-', '年') + '月' : '';
+                    link.setAttribute('download', `野中交通費${monthStr}.xlsx`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    
+                    this.showStatus('テンプレートを使用してエクセルファイルを生成しました', 'success');
+                    
+                } catch (error) {
+                    console.error('テンプレート生成エラー:', error);
+                    this.showStatus('エクセルファイルの生成に失敗しました', 'error');
+                }
+            },
+
+            // テンプレートの基本情報を更新
+            updateBasicInfoInTemplate: function(worksheet, basicInfo) {
+                // 名前、部署、月などの基本情報をテンプレートに反映
+                try {
+                    // 所属（部署）を設定 - 4行目に設定
+                    const deptCell = worksheet.getCell('B4');
+                    if (deptCell) {
+                        deptCell.value = basicInfo.department;
+                        console.log('所属を設定:', basicInfo.department, '→ B4');
+                    }
+                    
+                    // 氏名を設定 - 4行目に設定
+                    const nameCell = worksheet.getCell('G4');
+                    if (nameCell) {
+                        nameCell.value = basicInfo.name;
+                        console.log('氏名を設定:', basicInfo.name, '→ G4');
+                    }
+                    
+                    // 該当年月を設定 - 4行目に設定
+                    if (basicInfo.month) {
+                        const monthStr = basicInfo.month.replace('-', '年') + '月';
+                        const monthCell = worksheet.getCell('K4');
+                        if (monthCell) {
+                            monthCell.value = monthStr;
+                            console.log('該当年月を設定:', monthStr, '→ K4');
+                        }
+                    }
+                    
+                    // 提出日を設定 - 4行目に設定
+                    if (basicInfo.submitDate) {
+                        const submitCell = worksheet.getCell('O4');
+                        if (submitCell) {
+                            submitCell.value = basicInfo.submitDate;
+                            console.log('提出日を設定:', basicInfo.submitDate, '→ O4');
+                        }
+                    }
+                    
+                    console.log('基本情報をテンプレートに設定しました:', basicInfo);
+                } catch (error) {
+                    console.log('基本情報の更新でエラーが発生しましたが、続行します:', error);
+                }
+            },
+
+            // テンプレートに交通費データを挿入
+            insertExpenseDataInTemplate: function(worksheet, entries) {
+                try {
+                    console.log('テンプレートに交通費データを挿入中...');
+                    
+                    // 通勤交通費と移動交通費を分離
+                    const commutingEntries = entries.filter(entry => !entry.destination || entry.destination === '');
+                    const travelEntries = entries.filter(entry => entry.destination && entry.destination !== '');
+                    
+                    console.log(`通勤交通費: ${commutingEntries.length}件, 移動交通費: ${travelEntries.length}件`);
+                    console.log('通勤交通費データ:', commutingEntries);
+                    console.log('移動交通費データ:', travelEntries);
+                    
+                    // 既存のデータをクリア（データ行のみ）
+                    this.clearDataRowsOnly(worksheet);
+                    
+                    // 全エントリを日付順でソート
+                    const allEntries = [...commutingEntries, ...travelEntries];
+                    allEntries.sort((a, b) => new Date(a.date) - new Date(b.date));
+                    
+                    console.log('日付順でソートされた全エントリ:', allEntries);
+                    
+                    // 日付順で統合して挿入
+                    this.insertSortedEntries(worksheet, allEntries);
+                    
+                    // 合計を計算して挿入
+                    this.updateTotalInTemplate(worksheet, entries);
+                    
+                    console.log('✅ テンプレートに交通費データを挿入完了');
+                    
+                } catch (error) {
+                    console.log('❌ テンプレートデータ挿入エラー:', error);
+                }
+            },
+
+            // データ行のみをクリア（ヘッダーは保持）
+            clearDataRowsOnly: function(worksheet) {
+                try {
+                    console.log('データ行のみをクリア中...');
+                    
+                    // データ行の範囲を特定（8行目から50行目まで）
+                    for (let row = 8; row <= 50; row++) {
+                        // 通勤交通費の列（B-I）をクリア
+                        for (let col = 2; col <= 9; col++) {
+                            try {
+                                const cell = worksheet.getCell(row, col);
+                                if (cell.value !== undefined && cell.value !== null) {
+                                    cell.value = null;
+                                }
+                            } catch (error) {
+                                // セルクリアエラーは無視
+                            }
+                        }
+                        
+                        // 移動交通費の列（J-P）をクリア
+                        for (let col = 10; col <= 16; col++) {
+                            try {
+                                const cell = worksheet.getCell(row, col);
+                                if (cell.value !== undefined && cell.value !== null) {
+                                    cell.value = null;
+                                }
+                            } catch (error) {
+                                // セルクリアエラーは無視
+                            }
+                        }
+                    }
+                    
+                    console.log('✅ データ行をクリアしました');
+                    
+                } catch (error) {
+                    console.log('❌ データ行クリアエラー:', error);
+                }
+            },
+
+            // テンプレートの既存データをクリア
+            clearExistingDataInTemplate: function(worksheet) {
+                try {
+                    // データ行の範囲を特定（例：10行目から50行目まで）
+                    const startRow = 10;
+                    const endRow = 50;
+                    
+                    for (let row = startRow; row <= endRow; row++) {
+                        // A列からK列までクリア
+                        for (let col = 1; col <= 11; col++) {
+                            const cell = worksheet.getCell(row, col);
+                            if (cell.value !== undefined && cell.value !== null && cell.value !== '') {
+                                cell.value = null;
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.log('既存データクリアエラー:', error);
+                }
+            },
+
+            // 通勤交通費データを挿入
+            insertCommutingData: function(worksheet, commutingEntries) {
+                // 通勤交通費のデータを挿入
+                // B8セルから開始する構造に合わせて調整
+                let row = 8; // B8から開始
+                
+                console.log(`通勤交通費データを ${commutingEntries.length} 件挿入します（B${row}から開始）`);
+                
+                commutingEntries.forEach((entry, index) => {
+                    try {
+                        // 既存のデータがある場合は次の空いている行を探す
+                        while (worksheet.getCell(`B${row}`).value && row < 50) {
+                            row++;
+                        }
+                        
+                        // 通勤交通費の列構造に合わせて調整
+                        worksheet.getCell(`B${row}`).value = entry.date; // 勤務日
+                        worksheet.getCell(`C${row}`).value = entry.weekday || ''; // 曜日
+                        worksheet.getCell(`D${row}`).value = '子ども自立アシスト(東)'; // 勤務部門（固定値）
+                        worksheet.getCell(`E${row}`).value = entry.transport || ''; // 交通手段
+                        worksheet.getCell(`F${row}`).value = entry.departure || ''; // 出発
+                        worksheet.getCell(`G${row}`).value = '～'; // ～記号
+                        worksheet.getCell(`H${row}`).value = entry.arrival || ''; // 到着
+                        worksheet.getCell(`I${row}`).value = `¥ ${parseInt(entry.cost) || 0}`; // 交通費（¥マーク付き）
+                        
+                        console.log(`通勤データ ${index + 1}: ${entry.date} - ${entry.cost}円 (B${row}-I${row})`);
+                        row++;
+                    } catch (error) {
+                        console.log('通勤データ挿入エラー:', error);
+                    }
+                });
+                
+                // 通勤交通費の最終行を返す
+                return row;
+            },
+
+            // 移動交通費データを挿入
+            insertTravelData: function(worksheet, travelEntries, startRow = 8) {
+                // 移動交通費のデータを挿入
+                // 通勤交通費の次の行から開始
+                let row = startRow;
+                
+                console.log(`移動交通費データを ${travelEntries.length} 件挿入します（J${row}から開始）`);
+                
+                travelEntries.forEach((entry, index) => {
+                    try {
+                        // 既存のデータがある場合は次の空いている行を探す
+                        while (worksheet.getCell(`J${row}`).value && row < 50) {
+                            row++;
+                        }
+                        
+                        // 移動交通費の列構造に合わせて調整（B列に日付、C列に曜日、J-P列にその他のデータ）
+                        worksheet.getCell(`B${row}`).value = entry.date || ''; // 勤務日（B列）
+                        worksheet.getCell(`C${row}`).value = entry.weekday || ''; // 曜日（C列）
+                        worksheet.getCell(`J${row}`).value = entry.destination || ''; // 行き先
+                        worksheet.getCell(`K${row}`).value = entry.transport || ''; // 交通手段
+                        worksheet.getCell(`L${row}`).value = entry.departure || ''; // 出発
+                        worksheet.getCell(`M${row}`).value = '～'; // ～記号
+                        worksheet.getCell(`N${row}`).value = entry.arrival || ''; // 到着
+                        worksheet.getCell(`O${row}`).value = `¥ ${parseInt(entry.cost) || 0}`; // 別途交通費（¥マーク付き）
+                        worksheet.getCell(`P${row}`).value = entry.details || ''; // その他詳細
+                        
+                        console.log(`移動データ ${index + 1}: ${entry.destination} - ${entry.cost}円 (B${row}, J${row}-O${row})`);
+                        row++;
+                    } catch (error) {
+                        console.log('移動データ挿入エラー:', error);
+                    }
+                });
+            },
+
+            // 日付を「9/2」形式に変換
+            formatDateForExcel: function(dateStr) {
+                if (!dateStr) return '';
+                
+                // "2025-09-02" 形式を "9/2" 形式に変換
+                const date = new Date(dateStr);
+                if (isNaN(date.getTime())) return dateStr; // 無効な日付の場合は元の文字列を返す
+                
+                const month = date.getMonth() + 1; // 0-11から1-12に変換
+                const day = date.getDate();
+                
+                return `${month}/${day}`;
+            },
+
+            // 日付順でソートされたエントリを挿入
+            insertSortedEntries: function(worksheet, sortedEntries) {
+                let row = 8; // B8から開始
+                
+                console.log(`日付順でソートされたエントリを ${sortedEntries.length} 件挿入します（B${row}から開始）`);
+                
+                sortedEntries.forEach((entry, index) => {
+                    try {
+                        // 既存のデータがある場合は次の空いている行を探す
+                        while (worksheet.getCell(`B${row}`).value && row < 50) {
+                            row++;
+                        }
+                        
+                        // 日付をB列に設定（「9/2」形式に変換）
+                        const dateStr = this.formatDateForExcel(entry.date);
+                        worksheet.getCell(`B${row}`).value = dateStr;
+                        
+                        // 曜日をC列に設定
+                        worksheet.getCell(`C${row}`).value = entry.weekday || '';
+                        
+                        // 通勤交通費か移動交通費かを判定
+                        if (!entry.destination || entry.destination === '') {
+                            // 通勤交通費の場合（D-I列）
+                            worksheet.getCell(`D${row}`).value = '子ども自立アシスト(東)'; // 勤務部門
+                            worksheet.getCell(`E${row}`).value = entry.transport || ''; // 交通手段
+                            worksheet.getCell(`F${row}`).value = entry.departure || ''; // 出発
+                            worksheet.getCell(`G${row}`).value = '～'; // ～記号
+                            worksheet.getCell(`H${row}`).value = entry.arrival || ''; // 到着
+                            worksheet.getCell(`I${row}`).value = `¥ ${parseInt(entry.cost) || 0}`; // 交通費
+                            
+                            console.log(`通勤データ ${index + 1}: ${entry.date} - ${entry.cost}円 (B${row}-I${row})`);
+                        } else {
+                            // 移動交通費の場合（J-P列）
+                            worksheet.getCell(`J${row}`).value = entry.destination || ''; // 行き先
+                            worksheet.getCell(`K${row}`).value = entry.transport || ''; // 交通手段
+                            worksheet.getCell(`L${row}`).value = entry.departure || ''; // 出発
+                            worksheet.getCell(`M${row}`).value = '～'; // ～記号
+                            worksheet.getCell(`N${row}`).value = entry.arrival || ''; // 到着
+                            worksheet.getCell(`O${row}`).value = `¥ ${parseInt(entry.cost) || 0}`; // 別途交通費
+                            worksheet.getCell(`P${row}`).value = entry.details || ''; // その他詳細
+                            
+                            console.log(`移動データ ${index + 1}: ${entry.destination} - ${entry.cost}円 (B${row}, J${row}-O${row})`);
+                        }
+                        
+                        row++;
+                    } catch (error) {
+                        console.log('データ挿入エラー:', error);
+                    }
+                });
+            },
+
+            // テンプレートの合計を更新
+            updateTotalInTemplate: function(worksheet, entries) {
+                try {
+                    const commutingEntries = entries.filter(entry => !entry.destination || entry.destination === '');
+                    const travelEntries = entries.filter(entry => entry.destination && entry.destination !== '');
+                    
+                    const commutingTotal = commutingEntries.reduce((sum, entry) => sum + (parseInt(entry.cost) || 0), 0);
+                    const travelTotal = travelEntries.reduce((sum, entry) => sum + (parseInt(entry.cost) || 0), 0);
+                    const total = commutingTotal + travelTotal;
+                    
+                    console.log(`通勤交通費合計: ${commutingTotal}円`);
+                    console.log(`移動交通費合計: ${travelTotal}円`);
+                    console.log(`全体合計: ${total}円`);
+                    
+                    // 通勤交通費合計を挿入（H61セル）
+                    const commutingTotalCell = worksheet.getCell('H61');
+                    commutingTotalCell.value = `¥ ${commutingTotal}`;
+                    console.log(`通勤交通費合計 ${commutingTotal}円をH61 に設定しました`);
+                    
+                    // 移動交通費合計を挿入（N61セル）
+                    const travelTotalCell = worksheet.getCell('N61');
+                    travelTotalCell.value = `¥ ${travelTotal}`;
+                    console.log(`移動交通費合計 ${travelTotal}円をN61 に設定しました`);
+                    
+                } catch (error) {
+                    console.log('合計更新エラー:', error);
+                }
+            },
+
+            // 基本的な構造のみをコピー（数式エラーを避ける）
+            copyBasicStructure: function(sourceWorksheet, targetWorksheet) {
+                try {
+                    // 列幅をコピー
+                    const columnCount = sourceWorksheet.columnCount;
+                    for (let col = 1; col <= columnCount; col++) {
+                        try {
+                            const sourceCol = sourceWorksheet.getColumn(col);
+                            const targetCol = targetWorksheet.getColumn(col);
+                            if (sourceCol.width) {
+                                targetCol.width = sourceCol.width;
+                            }
+                        } catch (colError) {
+                            // 列幅コピーエラーは無視
+                        }
+                    }
+                    
+                    // 全セルをコピー（数式は避ける）
+                    const rowCount = sourceWorksheet.rowCount;
+                    for (let row = 1; row <= rowCount; row++) {
+                        for (let col = 1; col <= columnCount; col++) {
+                            try {
+                                const sourceCell = sourceWorksheet.getCell(row, col);
+                                const targetCell = targetWorksheet.getCell(row, col);
+                                
+                                // 数式かどうかをチェック
+                                let hasFormula = false;
+                                try {
+                                    if (sourceCell.value && typeof sourceCell.value === 'object' && sourceCell.value.formula) {
+                                        hasFormula = true;
+                                    }
+                                } catch (e) {
+                                    hasFormula = true;
+                                }
+                                
+                                if (hasFormula) {
+                                    // 数式の場合はスキップ
+                                    continue;
+                                }
+                                
+                                // 値をコピー
+                                if (sourceCell.value !== undefined && sourceCell.value !== null) {
+                                    targetCell.value = sourceCell.value;
+                                }
+                                
+                                // スタイルをコピー
+                                this.copyCellStyle(sourceCell, targetCell);
+                                
+                            } catch (cellError) {
+                                // セルコピーエラーは無視
+                            }
+                        }
+                    }
+                    
+                    console.log('基本的な構造のコピーが完了しました');
+                    
+                } catch (error) {
+                    console.log('基本構造コピーエラー:', error);
+                }
+            },
+
+            // 値とスタイルのみをコピー（数式エラーを完全に避ける）
+            copyWorksheetValuesAndStylesOnly: function(sourceWorksheet, targetWorksheet) {
+                try {
+                    console.log(`🔄 ワークシート "${sourceWorksheet.name}" を値とスタイルのみでコピー中...`);
+                    
+                    // 列幅をコピー
+                    const columnCount = sourceWorksheet.columnCount;
+                    for (let col = 1; col <= columnCount; col++) {
+                        try {
+                            const sourceCol = sourceWorksheet.getColumn(col);
+                            const targetCol = targetWorksheet.getColumn(col);
+                            if (sourceCol.width) {
+                                targetCol.width = sourceCol.width;
+                            }
+                        } catch (colError) {
+                            // 列幅コピーエラーは無視
+                        }
+                    }
+                    
+                    // セルをコピー（値とスタイルのみ、数式は完全に避ける）
+                    const rowCount = sourceWorksheet.rowCount;
+                    let copiedCells = 0;
+                    
+                    for (let row = 1; row <= rowCount; row++) {
+                        for (let col = 1; col <= columnCount; col++) {
+                            try {
+                                const sourceCell = sourceWorksheet.getCell(row, col);
+                                const targetCell = targetWorksheet.getCell(row, col);
+                                
+                                // 値をコピー（数式は完全に避ける）
+                                if (sourceCell.value !== undefined && sourceCell.value !== null) {
+                                    // 数式でないことを確認
+                                    if (typeof sourceCell.value !== 'string' || !sourceCell.value.startsWith('=')) {
+                                        targetCell.value = sourceCell.value;
+                                        copiedCells++;
+                                    }
+                                }
+                                
+                                // スタイルをコピー
+                                this.copyCellStyleSafely(sourceCell, targetCell);
+                                
+                            } catch (cellError) {
+                                // セルコピーエラーは無視
+                            }
+                        }
+                    }
+                    
+                    console.log(`   ✅ ${copiedCells} 個のセルをコピーしました`);
+                    
+                } catch (error) {
+                    console.log('値とスタイルコピーエラー:', error);
+                }
+            },
+
+            // 安全なワークシートコピー（数式エラーを避ける）
+            copyWorksheetSafely: function(sourceWorksheet, targetWorksheet) {
+                try {
+                    console.log(`🔄 ワークシート "${sourceWorksheet.name}" を安全にコピー中...`);
+                    console.log(`   行数: ${sourceWorksheet.rowCount}, 列数: ${sourceWorksheet.columnCount}`);
+                    
+                    // 列幅をコピー
+                    const columnCount = sourceWorksheet.columnCount;
+                    let copiedColumns = 0;
+                    for (let col = 1; col <= columnCount; col++) {
+                        try {
+                            const sourceCol = sourceWorksheet.getColumn(col);
+                            const targetCol = targetWorksheet.getColumn(col);
+                            if (sourceCol.width) {
+                                targetCol.width = sourceCol.width;
+                                copiedColumns++;
+                            }
+                        } catch (colError) {
+                            // 列幅コピーエラーは無視
+                        }
+                    }
+                    console.log(`   ✅ 列幅を ${copiedColumns} 列コピーしました`);
+                    
+                    // セルをコピー（数式は避ける）
+                    const rowCount = sourceWorksheet.rowCount;
+                    let copiedCells = 0;
+                    let skippedFormulas = 0;
+                    
+                    for (let row = 1; row <= rowCount; row++) {
+                        for (let col = 1; col <= columnCount; col++) {
+                            try {
+                                const sourceCell = sourceWorksheet.getCell(row, col);
+                                const targetCell = targetWorksheet.getCell(row, col);
+                                
+                                // 数式かどうかをより厳密にチェック
+                                let hasFormula = false;
+                                try {
+                                    if (sourceCell.value) {
+                                        if (typeof sourceCell.value === 'object' && sourceCell.value.formula) {
+                                            hasFormula = true;
+                                        } else if (typeof sourceCell.value === 'string' && sourceCell.value.startsWith('=')) {
+                                            hasFormula = true;
+                                        }
+                                    }
+                                } catch (e) {
+                                    // エラーが発生した場合は数式として扱う
+                                    hasFormula = true;
+                                }
+                                
+                                if (hasFormula) {
+                                    // 数式の場合はスキップ
+                                    skippedFormulas++;
+                                    continue;
+                                }
+                                
+                                // 値をコピー
+                                if (sourceCell.value !== undefined && sourceCell.value !== null) {
+                                    targetCell.value = sourceCell.value;
+                                    copiedCells++;
+                                }
+                                
+                                // スタイルをコピー
+                                this.copyCellStyleSafely(sourceCell, targetCell);
+                                
+                            } catch (cellError) {
+                                // セルコピーエラーは無視
+                            }
+                        }
+                    }
+                    
+                    console.log(`   ✅ セルを ${copiedCells} 個コピーしました（数式 ${skippedFormulas} 個をスキップ）`);
+                    console.log(`✅ ワークシート "${sourceWorksheet.name}" のコピーが完了しました`);
+                    
+                } catch (error) {
+                    console.log(`❌ ワークシート "${sourceWorksheet.name}" のコピーでエラー:`, error);
+                    throw error;
+                }
+            },
+
+            // 安全なセルスタイルコピー
+            copyCellStyleSafely: function(sourceCell, targetCell) {
+                try {
+                    // フォント
+                    if (sourceCell.font) {
+                        const font = {};
+                        if (sourceCell.font.bold) font.bold = true;
+                        if (sourceCell.font.italic) font.italic = true;
+                        if (sourceCell.font.size) font.size = sourceCell.font.size;
+                        if (sourceCell.font.name) font.name = sourceCell.font.name;
+                        if (sourceCell.font.color) font.color = sourceCell.font.color;
+                        if (Object.keys(font).length > 0) {
+                            targetCell.font = font;
+                        }
+                    }
+                    
+                    // 背景色
+                    if (sourceCell.fill && sourceCell.fill.type === 'pattern') {
+                        const fill = { type: 'pattern', pattern: 'solid' };
+                        if (sourceCell.fill.fgColor) {
+                            fill.fgColor = sourceCell.fill.fgColor;
+                        }
+                        targetCell.fill = fill;
+                    }
+                    
+                    // 境界線
+                    if (sourceCell.border) {
+                        const border = {};
+                        if (sourceCell.border.top) border.top = sourceCell.border.top;
+                        if (sourceCell.border.left) border.left = sourceCell.border.left;
+                        if (sourceCell.border.bottom) border.bottom = sourceCell.border.bottom;
+                        if (sourceCell.border.right) border.right = sourceCell.border.right;
+                        if (Object.keys(border).length > 0) {
+                            targetCell.border = border;
+                        }
+                    }
+                    
+                    // 配置
+                    if (sourceCell.alignment) {
+                        const alignment = {};
+                        if (sourceCell.alignment.horizontal) alignment.horizontal = sourceCell.alignment.horizontal;
+                        if (sourceCell.alignment.vertical) alignment.vertical = sourceCell.alignment.vertical;
+                        if (sourceCell.alignment.wrapText) alignment.wrapText = sourceCell.alignment.wrapText;
+                        if (Object.keys(alignment).length > 0) {
+                            targetCell.alignment = alignment;
+                        }
+                    }
+                    
+                } catch (styleError) {
+                    // スタイルコピーエラーは無視
+                }
+            },
+
+            // 正しい交通費フォーマットを作成
+            createCorrectTransportFormat: function(worksheet) {
+                try {
+                    console.log('正しい交通費フォーマットを作成中...');
+                    
+                    // 列幅を設定
+                    worksheet.getColumn(1).width = 8;  // A列
+                    worksheet.getColumn(2).width = 12; // B列: 勤務日
+                    worksheet.getColumn(3).width = 15; // C列: 勤務部門
+                    worksheet.getColumn(4).width = 12; // D列: 交通手段
+                    worksheet.getColumn(5).width = 12; // E列: 出発
+                    worksheet.getColumn(6).width = 12; // F列: 到着
+                    worksheet.getColumn(7).width = 10; // G列: 交通費
+                    worksheet.getColumn(8).width = 8;  // H列
+                    worksheet.getColumn(9).width = 8;  // I列
+                    worksheet.getColumn(10).width = 15; // J列: 行き先
+                    worksheet.getColumn(11).width = 12; // K列: 交通手段
+                    worksheet.getColumn(12).width = 12; // L列: 出発
+                    worksheet.getColumn(13).width = 12; // M列: 到着
+                    worksheet.getColumn(14).width = 10; // N列: 途交通
+                    worksheet.getColumn(15).width = 20; // O列: その他詳細
+                    
+                    // タイトル行を作成
+                    const titleRow = worksheet.getRow(1);
+                    titleRow.getCell(10).value = '交通費・移動にかかる交通費報告書';
+                    titleRow.getCell(10).font = { bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
+                    titleRow.getCell(10).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF000000' } };
+                    titleRow.getCell(10).alignment = { horizontal: 'center' };
+                    worksheet.mergeCells('J1:M1');
+                    
+                    // ヘッダー情報行を作成
+                    const headerRow = worksheet.getRow(3);
+                    headerRow.getCell(2).value = '所属:';
+                    headerRow.getCell(7).value = '氏名:';
+                    headerRow.getCell(10).value = '該当年月';
+                    headerRow.getCell(14).value = '提出日:';
+                    
+                    // セクションタイトル行を作成
+                    const sectionRow = worksheet.getRow(6);
+                    sectionRow.getCell(2).value = '通勤交通費';
+                    sectionRow.getCell(9).value = '移動にかかる交通費';
+                    sectionRow.getCell(2).font = { bold: true };
+                    sectionRow.getCell(9).font = { bold: true };
+                    sectionRow.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+                    sectionRow.getCell(9).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+                    worksheet.mergeCells('B6:G6');
+                    worksheet.mergeCells('I6:N6');
+                    
+                    // 列ヘッダー行を作成
+                    const columnHeaderRow = worksheet.getRow(7);
+                    
+                    // 通勤交通費のヘッダー
+                    columnHeaderRow.getCell(2).value = '勤務日';
+                    columnHeaderRow.getCell(3).value = '勤務部門';
+                    columnHeaderRow.getCell(4).value = '交通手段';
+                    columnHeaderRow.getCell(5).value = '出発';
+                    columnHeaderRow.getCell(6).value = '到着';
+                    columnHeaderRow.getCell(7).value = '交通費';
+                    
+                    // 移動交通費のヘッダー（I-N列）
+                    columnHeaderRow.getCell(9).value = '行き先';
+                    columnHeaderRow.getCell(10).value = '交通手段';
+                    columnHeaderRow.getCell(11).value = '出発';
+                    columnHeaderRow.getCell(12).value = '到着';
+                    columnHeaderRow.getCell(13).value = '途交通';
+                    columnHeaderRow.getCell(14).value = 'その他詳細';
+                    
+                    // ヘッダーのスタイルを設定
+                    columnHeaderRow.eachCell((cell, colNumber) => {
+                        if ((colNumber >= 2 && colNumber <= 7) || (colNumber >= 9 && colNumber <= 14)) {
+                            cell.font = { bold: true, size: 10 };
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+                            cell.border = {
+                                top: { style: 'thin' },
+                                left: { style: 'thin' },
+                                bottom: { style: 'thin' },
+                                right: { style: 'thin' }
+                            };
+                            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        }
+                    });
+                    
+                    console.log('✅ 正しい交通費フォーマットを作成しました');
+                    
+                } catch (error) {
+                    console.log('❌ 交通費フォーマット作成エラー:', error);
+                }
+            },
+
+            // 交通費ワークシートのヘッダーを作成
+            createTransportWorksheetHeader: function(worksheet) {
+                try {
+                    console.log('交通費ワークシートのヘッダーを作成中...');
+                    
+                    // 列幅を設定
+                    worksheet.getColumn(1).width = 8;  // A列
+                    worksheet.getColumn(2).width = 12; // B列: 勤務日
+                    worksheet.getColumn(3).width = 15; // C列: 勤務部門
+                    worksheet.getColumn(4).width = 12; // D列: 交通手段
+                    worksheet.getColumn(5).width = 12; // E列: 出発
+                    worksheet.getColumn(6).width = 12; // F列: 到着
+                    worksheet.getColumn(7).width = 10; // G列: 交通費
+                    worksheet.getColumn(8).width = 8;  // H列
+                    worksheet.getColumn(9).width = 8;  // I列
+                    worksheet.getColumn(10).width = 15; // J列: 行き先
+                    worksheet.getColumn(11).width = 12; // K列: 交通手段
+                    worksheet.getColumn(12).width = 12; // L列: 出発
+                    worksheet.getColumn(13).width = 12; // M列: 到着
+                    worksheet.getColumn(14).width = 10; // N列: 途交通
+                    worksheet.getColumn(15).width = 20; // O列: その他詳細
+                    
+                    // タイトル行を作成
+                    const titleRow = worksheet.getRow(1);
+                    titleRow.getCell(10).value = '交通費・移動にかかる交通費報告書';
+                    titleRow.getCell(10).font = { bold: true, size: 14 };
+                    titleRow.getCell(10).alignment = { horizontal: 'center' };
+                    worksheet.mergeCells('J1:M1');
+                    
+                    // ヘッダー情報行を作成
+                    const headerRow = worksheet.getRow(3);
+                    headerRow.getCell(2).value = '所属:';
+                    headerRow.getCell(7).value = '氏名:';
+                    headerRow.getCell(10).value = '該当年月';
+                    headerRow.getCell(14).value = '提出日:';
+                    
+                    // セクションタイトル行を作成
+                    const sectionRow = worksheet.getRow(6);
+                    sectionRow.getCell(2).value = '通勤交通費';
+                    sectionRow.getCell(9).value = '移動にかかる交通費';
+                    sectionRow.getCell(2).font = { bold: true };
+                    sectionRow.getCell(9).font = { bold: true };
+                    worksheet.mergeCells('B6:G6');
+                    worksheet.mergeCells('I6:N6');
+                    
+                    // 列ヘッダー行を作成
+                    const columnHeaderRow = worksheet.getRow(7);
+                    
+                    // 通勤交通費のヘッダー
+                    columnHeaderRow.getCell(2).value = '勤務日';
+                    columnHeaderRow.getCell(3).value = '勤務部門';
+                    columnHeaderRow.getCell(4).value = '交通手段';
+                    columnHeaderRow.getCell(5).value = '出発';
+                    columnHeaderRow.getCell(6).value = '到着';
+                    columnHeaderRow.getCell(7).value = '交通費';
+                    
+                    // 移動交通費のヘッダー（I-N列）
+                    columnHeaderRow.getCell(9).value = '行き先';
+                    columnHeaderRow.getCell(10).value = '交通手段';
+                    columnHeaderRow.getCell(11).value = '出発';
+                    columnHeaderRow.getCell(12).value = '到着';
+                    columnHeaderRow.getCell(13).value = '途交通';
+                    columnHeaderRow.getCell(14).value = 'その他詳細';
+                    
+                    // ヘッダーのスタイルを設定
+                    columnHeaderRow.eachCell((cell, colNumber) => {
+                        if ((colNumber >= 2 && colNumber <= 7) || (colNumber >= 9 && colNumber <= 14)) {
+                            cell.font = { bold: true, size: 10 };
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+                            cell.border = {
+                                top: { style: 'thin' },
+                                left: { style: 'thin' },
+                                bottom: { style: 'thin' },
+                                right: { style: 'thin' }
+                            };
+                            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        }
+                    });
+                    
+                    console.log('✅ 交通費ワークシートのヘッダーを作成しました');
+                    
+                } catch (error) {
+                    console.log('❌ 交通費ワークシートヘッダー作成エラー:', error);
+                }
+            },
+
+            // 交通費ワークシートの基本構造を作成
+            createTransportWorksheetStructure: function(worksheet) {
+                try {
+                    console.log('交通費ワークシートの基本構造を作成中...');
+                    
+                    // 列幅を設定
+                    worksheet.getColumn(1).width = 12; // A列: 日付
+                    worksheet.getColumn(2).width = 15; // B列: 交通手段
+                    worksheet.getColumn(3).width = 15; // C列: 出発地
+                    worksheet.getColumn(4).width = 15; // D列: 到着地
+                    worksheet.getColumn(5).width = 10; // E列: 金額
+                    worksheet.getColumn(6).width = 12; // F列: 日付
+                    worksheet.getColumn(7).width = 15; // G列: 交通手段
+                    worksheet.getColumn(8).width = 10; // H列: 別途交通費
+                    worksheet.getColumn(9).width = 15; // I列: 出発地
+                    worksheet.getColumn(10).width = 15; // J列: 到着地
+                    worksheet.getColumn(11).width = 20; // K列: 目的地
+                    
+                    // ヘッダー行を作成
+                    const headerRow = worksheet.getRow(7);
+                    headerRow.getCell(1).value = '勤務日';
+                    headerRow.getCell(2).value = '勤務部門';
+                    headerRow.getCell(3).value = '勤務時間';
+                    headerRow.getCell(4).value = '実労働時間数';
+                    headerRow.getCell(5).value = '休憩60分';
+                    headerRow.getCell(6).value = '授業コマ数';
+                    headerRow.getCell(7).value = 'フォローコマ数';
+                    headerRow.getCell(8).value = '交通費';
+                    headerRow.getCell(9).value = '出発地';
+                    headerRow.getCell(10).value = '到着地';
+                    headerRow.getCell(11).value = '目的地';
+                    
+                    // ヘッダーのスタイルを設定
+                    headerRow.eachCell((cell, colNumber) => {
+                        cell.font = { bold: true, size: 10 };
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+                        cell.border = {
+                            top: { style: 'thin' },
+                            left: { style: 'thin' },
+                            bottom: { style: 'thin' },
+                            right: { style: 'thin' }
+                        };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    });
+                    
+                    console.log('交通費ワークシートの基本構造を作成しました');
+                    
+                } catch (error) {
+                    console.log('交通費ワークシート構造作成エラー:', error);
+                }
+            },
+
+            // セルのスタイルをコピー
+            copyCellStyle: function(sourceCell, targetCell) {
+                try {
+                    // フォント
+                    if (sourceCell.font) {
+                        const font = {};
+                        if (sourceCell.font.bold) font.bold = true;
+                        if (sourceCell.font.italic) font.italic = true;
+                        if (sourceCell.font.size) font.size = sourceCell.font.size;
+                        if (sourceCell.font.name) font.name = sourceCell.font.name;
+                        if (sourceCell.font.color) font.color = sourceCell.font.color;
+                        if (Object.keys(font).length > 0) {
+                            targetCell.font = font;
+                        }
+                    }
+                    
+                    // 背景色
+                    if (sourceCell.fill && sourceCell.fill.type === 'pattern') {
+                        const fill = { type: 'pattern', pattern: 'solid' };
+                        if (sourceCell.fill.fgColor) {
+                            fill.fgColor = sourceCell.fill.fgColor;
+                        }
+                        targetCell.fill = fill;
+                    }
+                    
+                    // 境界線
+                    if (sourceCell.border) {
+                        const border = {};
+                        if (sourceCell.border.top) border.top = sourceCell.border.top;
+                        if (sourceCell.border.left) border.left = sourceCell.border.left;
+                        if (sourceCell.border.bottom) border.bottom = sourceCell.border.bottom;
+                        if (sourceCell.border.right) border.right = sourceCell.border.right;
+                        if (Object.keys(border).length > 0) {
+                            targetCell.border = border;
+                        }
+                    }
+                    
+                    // 配置
+                    if (sourceCell.alignment) {
+                        const alignment = {};
+                        if (sourceCell.alignment.horizontal) alignment.horizontal = sourceCell.alignment.horizontal;
+                        if (sourceCell.alignment.vertical) alignment.vertical = sourceCell.alignment.vertical;
+                        if (sourceCell.alignment.wrapText) alignment.wrapText = sourceCell.alignment.wrapText;
+                        if (Object.keys(alignment).length > 0) {
+                            targetCell.alignment = alignment;
+                        }
+                    }
+                    
+                } catch (styleError) {
+                    // スタイルコピーエラーは無視
+                }
+            },
+
+            // ワークシート構造をコピー
+            copyWorksheetStructure: function(sourceWorksheet, targetWorksheet) {
+                try {
+                    // テンプレートの行と列の範囲を取得
+                    const rowCount = sourceWorksheet.rowCount;
+                    const columnCount = sourceWorksheet.columnCount;
+                    
+                    console.log(`テンプレート構造をコピー中: ${rowCount}行 x ${columnCount}列`);
+                    
+                    // 各セルをコピー（数式を完全に避ける）
+                    for (let row = 1; row <= rowCount; row++) {
+                        for (let col = 1; col <= columnCount; col++) {
+                            try {
+                                const sourceCell = sourceWorksheet.getCell(row, col);
+                                const targetCell = targetWorksheet.getCell(row, col);
+                                
+                                // 数式かどうかをチェック
+                                let hasFormula = false;
+                                try {
+                                    if (sourceCell.value && typeof sourceCell.value === 'object' && sourceCell.value.formula) {
+                                        hasFormula = true;
+                                    }
+                                } catch (e) {
+                                    // 数式チェックでエラーが発生した場合も数式として扱う
+                                    hasFormula = true;
+                                }
+                                
+                                if (hasFormula) {
+                                    // 数式の場合はスキップ
+                                    console.log(`数式をスキップ: ${sourceCell.address}`);
+                                    continue;
+                                }
+                                
+                                // 値のみをコピー
+                                if (sourceCell.value !== undefined && sourceCell.value !== null) {
+                                    targetCell.value = sourceCell.value;
+                                }
+                                
+                                // セルのスタイルをコピー（エラーが発生しても続行）
+                                try {
+                                    if (sourceCell.font) {
+                                        targetCell.font = { ...sourceCell.font };
+                                    }
+                                } catch (e) { /* スタイルコピーエラーは無視 */ }
+                                
+                                try {
+                                    if (sourceCell.fill) {
+                                        targetCell.fill = { ...sourceCell.fill };
+                                    }
+                                } catch (e) { /* スタイルコピーエラーは無視 */ }
+                                
+                                try {
+                                    if (sourceCell.border) {
+                                        targetCell.border = { ...sourceCell.border };
+                                    }
+                                } catch (e) { /* スタイルコピーエラーは無視 */ }
+                                
+                                try {
+                                    if (sourceCell.alignment) {
+                                        targetCell.alignment = { ...sourceCell.alignment };
+                                    }
+                                } catch (e) { /* スタイルコピーエラーは無視 */ }
+                                
+                            } catch (cellError) {
+                                console.log(`セル ${row},${col} のコピーでエラー:`, cellError);
+                                // セルごとのエラーは無視して続行
+                            }
+                        }
+                    }
+                    
+                    // 列幅をコピー
+                    for (let col = 1; col <= columnCount; col++) {
+                        try {
+                            const sourceCol = sourceWorksheet.getColumn(col);
+                            const targetCol = targetWorksheet.getColumn(col);
+                            if (sourceCol.width) {
+                                targetCol.width = sourceCol.width;
+                            }
+                        } catch (colError) {
+                            console.log(`列 ${col} の幅コピーでエラー:`, colError);
+                        }
+                    }
+                    
+                    console.log('テンプレート構造のコピーが完了しました');
+                    
+                } catch (error) {
+                    console.log('ワークシート構造コピーエラー:', error);
+                    // エラーが発生しても続行
+                }
+            },
+
+            // よく行く場所を追加
+            addFavoritePlace: function() {
+                const name = document.getElementById('favoriteName').value.trim();
+                const station = document.getElementById('favoriteStation').value.trim();
+                const transport = document.getElementById('favoriteTransport').value;
+                const fromStation = document.getElementById('favoriteFromStation').value.trim();
+                const cost = document.getElementById('favoriteCost').value.trim();
+
+                const requiredFields = [
+                    { value: name, name: '場所名', id: 'favoriteName' },
+                    { value: station, name: '出発', id: 'favoriteStation' },
+                    { value: transport, name: '交通手段', id: 'favoriteTransport' },
+                    { value: fromStation, name: '到着', id: 'favoriteFromStation' }
+                ];
+
+                const missingFields = requiredFields
+                    .filter(field => !field.value)
+                    .map(field => field.name);
+
+                if (missingFields.length > 0) {
+                    // 既存のエラーメッセージをクリア
+                    this.clearFavoriteFieldErrors();
+                    
+                    // 各未入力項目にエラーメッセージを表示
+                    requiredFields.forEach(field => {
+                        if (!field.value) {
+                            const element = document.getElementById(field.id);
+                            if (element) {
+                                this.showFavoriteFieldError(element, `${field.name}を入力してください`);
+                            }
+                        }
+                    });
+                    return;
+                }
+
+                const newFavorite = {
+                    id: this.favoriteIdCounter++,
+                    name: name,
+                    station: station,
+                    transport: transport,
+                    fromStation: fromStation,
+                    cost: cost || ''
+                };
+
+                this.favoritePlaces.push(newFavorite);
+                
+                // エラーメッセージをクリア
+                this.clearFavoriteFieldErrors();
+                
+                document.getElementById('favoriteName').value = '';
+                document.getElementById('favoriteStation').value = '';
+                document.getElementById('favoriteTransport').value = '';
+                document.getElementById('favoriteFromStation').value = '';
+                document.getElementById('favoriteCost').value = '';
+
+                this.displayFavoritePlaces();
+                this.updateAllQuickSetOptions();
+                this.showStatus(`「${name}」を登録しました`, 'success');
+            },
+
+            // よく行く場所を表示
+            displayFavoritePlaces: function() {
+                const container = document.getElementById('favoritesList');
+                
+                if (this.favoritePlaces.length === 0) {
+                    container.innerHTML = '<p style="color: #6c757d; text-align: center; padding: 20px;">まだ登録された場所がありません</p>';
+                    return;
+                }
+
+                container.innerHTML = this.favoritePlaces.map(place => `
+                    <div class="favorite-item">
+                        <div class="favorite-info">
+                            <div class="favorite-name">${place.name}</div>
+                            <div class="favorite-details">
+                                ${place.station} → ${place.fromStation} (${place.transport})
+                            </div>
+                        </div>
+                        <div class="favorite-actions">
+                            <button type="button" class="btn btn-small" onclick="App.useFavoriteInLastEntry(${place.id})" style="background: #28a745;">使用</button>
+                            <button type="button" class="remove-btn btn-small" onclick="App.deleteFavoritePlace(${place.id})">削除</button>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            // よく行く場所を削除
+            deleteFavoritePlace: function(id) {
+                this.favoritePlaces = this.favoritePlaces.filter(place => place.id !== id);
+                this.displayFavoritePlaces();
+                this.updateAllQuickSetOptions();
+                this.showStatus('場所を削除しました', 'success');
+            },
+
+            // クイック設定のオプションを更新
+            updateQuickSetOptions: function(entryId, type = '') {
+                const prefix = type ? `${type}-` : '';
+                const select = document.getElementById(`${prefix}quickSet-${entryId}`);
+                if (!select) return;
+
+                select.innerHTML = '<option value="">よく行く場所から選択</option>' + 
+                    this.favoritePlaces.map(place => 
+                        `<option value="${place.id}">${place.name} (${place.station} → ${place.fromStation})</option>`
+                    ).join('');
+            },
+
+            // 全てのクイック設定を更新
+            updateAllQuickSetOptions: function() {
+                // 通勤交通費のクイック設定を更新
+                for (let i = 1; i <= this.commutingCount; i++) {
+                    const select = document.getElementById(`commuting-quickSet-${i}`);
+                    if (select) {
+                        this.updateQuickSetOptions(i, 'commuting');
+                    }
+                }
+                
+                // 移動交通費のクイック設定を更新
+                for (let i = 1; i <= this.travelCount; i++) {
+                    const select = document.getElementById(`travel-quickSet-${i}`);
+                    if (select) {
+                        this.updateQuickSetOptions(i, 'travel');
+                    }
+                }
+            },
+
+            // クイック設定から場所を選択
+            setQuickDestination: function(entryId, type = '') {
+                const prefix = type ? `${type}-` : '';
+                const select = document.getElementById(`${prefix}quickSet-${entryId}`);
+                const favoriteId = parseInt(select.value);
+                
+                if (!favoriteId) return;
+
+                const favorite = this.favoritePlaces.find(place => place.id === favoriteId);
+                if (!favorite) return;
+
+                if (type === 'travel') {
+                    document.getElementById(`${prefix}destination-${entryId}`).value = favorite.name;
+                }
+                document.getElementById(`${prefix}departure-${entryId}`).value = favorite.station;
+                document.getElementById(`${prefix}arrival-${entryId}`).value = favorite.fromStation;
+                document.getElementById(`${prefix}transport-${entryId}`).value = favorite.transport;
+                
+                // よく行く場所で登録した交通費を設定
+                if (favorite.cost) {
+                    document.getElementById(`${prefix}cost-${entryId}`).value = favorite.cost;
+                }
+
+                this.autoCalculateFareAdvanced(entryId, type);
+                select.value = '';
+            },
+
+            // 最後のエントリーでよく行く場所を使用
+            // 曜日を自動計算して表示
+            updateWeekday: function(type, id) {
+                const dateInput = document.getElementById(`${type}-date-${id}`);
+                const weekdayInput = document.getElementById(`${type}-weekday-${id}`);
+                
+                if (dateInput && weekdayInput && dateInput.value) {
+                    const date = new Date(dateInput.value);
+                    const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+                    const weekday = weekdays[date.getDay()];
+                    weekdayInput.value = weekday;
+                }
+            },
+
+            useFavoriteInLastEntry: function(favoriteId) {
+                const entries = document.querySelectorAll('.expense-entry');
+                if (entries.length === 0) {
+                    this.addExpenseEntry();
+                }
+                
+                const lastEntry = entries[entries.length - 1];
+                const entryId = parseInt(lastEntry.id.split('-')[1]);
+                
+                const favorite = this.favoritePlaces.find(place => place.id === favoriteId);
+                if (!favorite) return;
+
+                document.getElementById(`destination-${entryId}`).value = favorite.name;
+                document.getElementById(`departure-${entryId}`).value = favorite.fromStation;
+                document.getElementById(`arrival-${entryId}`).value = favorite.station;
+                document.getElementById(`transport-${entryId}`).value = favorite.transport;
+
+                this.autoCalculateFareAdvanced(entryId);
+                this.showStatus(`「${favorite.name}」の情報を設定しました`, 'success');
+            },
+
+            // 合計金額を計算
+            calculateTotal: function() {
+                let total = 0;
+                console.log('合計計算開始 - 通勤交通費数:', this.commutingCount, '移動交通費数:', this.travelCount);
+                
+                // 通勤交通費エントリから合計を計算
+                for (let i = 1; i <= this.commutingCount; i++) {
+                    const entry = document.getElementById(`commuting-${i}`);
+                    console.log(`通勤交通費 ${i}:`, entry ? '存在' : '存在しない');
+                    if (entry) {
+                        // 簡潔表示の場合は、表示テキストから交通費を抽出
+                        if (entry.classList.contains('confirmed-entry')) {
+                            const summary = entry.querySelector('.entry-summary');
+                            if (summary) {
+                                const text = summary.textContent;
+                                console.log(`通勤交通費 ${i} 簡潔表示テキスト:`, text);
+                                const match = text.match(/\(¥(\d+)\)/);
+                                if (match) {
+                                    const cost = parseInt(match[1]) || 0;
+                                    total += cost;
+                                    console.log(`通勤交通費 ${i} 交通費:`, cost);
+                                }
+                            }
+                        } else {
+                            // 通常の入力フォームの場合
+                            const costInput = document.getElementById(`commuting-cost-${i}`);
+                            if (costInput && costInput.value) {
+                                const cost = parseInt(costInput.value) || 0;
+                                total += cost;
+                                console.log(`通勤交通費 ${i} 入力フォーム交通費:`, cost);
+                            }
+                        }
+                    }
+                }
+                
+                // 移動交通費エントリから合計を計算
+                for (let i = 1; i <= this.travelCount; i++) {
+                    const entry = document.getElementById(`travel-${i}`);
+                    console.log(`移動交通費 ${i}:`, entry ? '存在' : '存在しない');
+                    if (entry) {
+                        // 簡潔表示の場合は、表示テキストから交通費を抽出
+                        if (entry.classList.contains('confirmed-entry')) {
+                            const summary = entry.querySelector('.entry-summary');
+                            if (summary) {
+                                const text = summary.textContent;
+                                console.log(`移動交通費 ${i} 簡潔表示テキスト:`, text);
+                                const match = text.match(/\(¥(\d+)\)/);
+                                if (match) {
+                                    const cost = parseInt(match[1]) || 0;
+                                    total += cost;
+                                    console.log(`移動交通費 ${i} 交通費:`, cost);
+                                }
+                            }
+                        } else {
+                            // 通常の入力フォームの場合
+                            const costInput = document.getElementById(`travel-cost-${i}`);
+                            if (costInput && costInput.value) {
+                                const cost = parseInt(costInput.value) || 0;
+                                total += cost;
+                                console.log(`移動交通費 ${i} 入力フォーム交通費:`, cost);
+                            }
+                        }
+                    }
+                }
+                
+                console.log('合計金額:', total);
+                document.getElementById('totalAmount').textContent = `¥${total.toLocaleString()}`;
+            },
+
+            // 高精度運賃検索
+            autoCalculateFareAdvanced: function(entryId, type = '') {
+                const prefix = type ? `${type}-` : '';
+                const departure = document.getElementById(`${prefix}departure-${entryId}`)?.value.trim();
+                const arrival = document.getElementById(`${prefix}arrival-${entryId}`)?.value.trim();
+
+                if (!departure || !arrival) {
+                    this.showStatus('出発地と到着地を入力してください', 'error');
+                    return;
+                }
+
+                this.showStatus('高精度検索中...', 'info');
+                
+                const self = this; // thisを保存
+
+                setTimeout(() => {
+                    const result = self.calculateFareAdvanced(departure, arrival);
+                    
+                    if (result.success) {
+                        document.getElementById(`${prefix}cost-${entryId}`).value = result.fare;
+                        if (result.transport) {
+                            document.getElementById(`${prefix}transport-${entryId}`).value = result.transport;
+                        }
+                        self.calculateTotal();
+                        self.showStatus(`高精度検索: ${result.fare}円 (${result.route})`, 'success');
+                    } else {
+                        const googleMapsUrl = `https://www.google.com/maps/dir/${encodeURIComponent(departure + '駅')}/${encodeURIComponent(arrival + '駅')}/?travelmode=transit`;
+                        self.showStatus(`運賃が見つかりませんでした。<br><a href="${googleMapsUrl}" target="_blank" style="color: #667eea;">Google Mapsで確認</a>`, 'error');
+                    }
+                }, 1000);
+            },
+
+            // 基本運賃検索
+            autoCalculateFareBasic: function(entryId, type = '') {
+                const prefix = type ? `${type}-` : '';
+                const departure = document.getElementById(`${prefix}departure-${entryId}`)?.value.trim();
+                const arrival = document.getElementById(`${prefix}arrival-${entryId}`)?.value.trim();
+
+                if (!departure || !arrival) {
+                    this.showStatus('出発地と到着地を入力してください', 'error');
+                    return;
+                }
+
+                this.showStatus('基本検索中...', 'info');
+                
+                const self = this; // thisを保存
+
+                const basicFares = {
+                    '中津-南巽': { fare: 290, transport: '地下鉄' },
+                    '南巽-中津': { fare: 240, transport: '地下鉄' },
+                    '豊崎北-中津': { fare: 290, transport: '地下鉄' },
+                    '中津-天満橋': { fare: 240, transport: '地下鉄' },
+                    '豊崎北-今里': { fare: 480, transport: '地下鉄' },
+                };
+
+                const key1 = `${departure}-${arrival}`;
+                const key2 = `${arrival}-${departure}`;
+                const result = basicFares[key1] || basicFares[key2];
+
+                setTimeout(() => {
+                    if (result) {
+                        document.getElementById(`${prefix}cost-${entryId}`).value = result.fare;
+                        if (!document.getElementById(`${prefix}transport-${entryId}`).value) {
+                            document.getElementById(`${prefix}transport-${entryId}`).value = result.transport;
+                        }
+                        self.calculateTotal();
+                        self.showStatus(`基本検索完了: ${result.fare}円 (${result.transport})`, 'success');
+                    } else {
+                        self.showStatus(`運賃がデータベースにありません`, 'error');
+                    }
+                }, 600);
+            },
+
+            // 高精度運賃計算
+            calculateFareAdvanced: function(departure, arrival) {
+                const comprehensiveDB = [
+                    { from: '中津', to: '南巽', fare: 290, transport: '地下鉄', route: '御堂筋線→千日前線' },
+                    { from: '南巽', to: '中津', fare: 240, transport: '地下鉄', route: '千日前線→御堂筋線' },
+                    { from: '豊崎北', to: '中津', fare: 290, transport: '地下鉄', route: '御堂筋線' },
+                    { from: '中津', to: '天満橋', fare: 240, transport: '地下鉄', route: '御堂筋線→谷町線' },
+                    { from: '豊崎北', to: '今里', fare: 480, transport: '地下鉄', route: '御堂筋線→今里筋線' },
+                ];
+
+                const normalize = (name) => {
+                    const aliases = {
+                        '豊崎': '豊崎北', '中津': '中津', '南巽': '南巽',
+                        '天満': '天満橋', '今里': '今里',
+                    };
+                    
+                    for (const [alias, fullName] of Object.entries(aliases)) {
+                        if (name.includes(alias)) {
+                            return fullName;
+                        }
+                    }
+                    return name;
+                };
+
+                const normalizedDeparture = normalize(departure);
+                const normalizedArrival = normalize(arrival);
+
+                const result = comprehensiveDB.find(route => 
+                    (route.from === normalizedDeparture && route.to === normalizedArrival) ||
+                    (route.from === normalizedArrival && route.to === normalizedDeparture)
+                );
+
+                if (result) {
+                    return {
+                        success: true,
+                        fare: result.fare,
+                        transport: result.transport,
+                        route: result.route
+                    };
+                } else {
+                    return { success: false };
+                }
+            },
+
+            // エクセルファイル生成
+            generateExcel: function() {
+                console.log('エクセル生成ボタンがクリックされました');
+                
+                // テンプレートが選択されていない場合はエラーを表示
+                if (!this.templateWorkbook) {
+                    this.showStatus('テンプレートファイルを選択してください', 'error');
+                    return;
+                }
+                
+                const entries = this.collectExpenseData();
+                console.log('収集されたエントリ数:', entries.length);
+                
+                if (entries.length === 0) {
+                    this.showStatus('交通費データがありません', 'error');
+                    return;
+                }
+
+                const basicInfo = {
+                    name: document.getElementById('name').value || '野中美幸',
+                    department: document.getElementById('department').value || '自立アシスト(南)/自立アシスト(東)',
+                    month: document.getElementById('month').value,
+                    submitDate: document.getElementById('submitDate').value
+                };
+
+                console.log('基本情報:', basicInfo);
+                console.log('テンプレート読み込み状態:', !!this.templateWorkbook);
+
+                // テンプレートを使用してエクセルを生成
+                console.log('テンプレートを使用してエクセルを生成します');
+                this.generateExcelWithTemplate(basicInfo, entries);
+            },
+
+            collectExpenseData: function() {
+                const entries = [];
+                
+                // 通勤交通費データを収集
+                for (let i = 1; i <= this.commutingCount; i++) {
+                    const entry = document.getElementById(`commuting-${i}`);
+                    if (entry) {
+                        // 簡潔表示の場合は、保存されたデータセットから取得
+                        if (entry.classList.contains('confirmed-entry')) {
+                            const date = entry.dataset.date;
+                            const weekday = entry.dataset.weekday;
+                            const transport = entry.dataset.transport;
+                            const departure = entry.dataset.departure;
+                            const arrival = entry.dataset.arrival;
+                            const cost = entry.dataset.cost;
+                            const details = entry.dataset.details;
+                            
+                            if (date && cost) {
+                                entries.push({
+                                    date,
+                                    weekday,
+                                    transport,
+                                    departure,
+                                    arrival,
+                                    destination: '', // 通勤交通費には目的地なし
+                                    cost,
+                                    details
+                                });
+                            }
+                        } else {
+                            // 通常の入力フォームの場合
+                            const date = document.getElementById(`commuting-date-${i}`)?.value;
+                            const weekday = document.getElementById(`commuting-weekday-${i}`)?.value;
+                            const transport = document.getElementById(`commuting-transport-${i}`)?.value;
+                            const departure = document.getElementById(`commuting-departure-${i}`)?.value;
+                            const arrival = document.getElementById(`commuting-arrival-${i}`)?.value;
+                            const cost = document.getElementById(`commuting-cost-${i}`)?.value;
+                            
+                            if (date && cost) {
+                                entries.push({
+                                    date,
+                                    weekday,
+                                    transport,
+                                    departure,
+                                    arrival,
+                                    destination: '', // 通勤交通費には目的地なし
+                                    cost,
+                                    details: ''
+                                });
+                            }
+                        }
+                    }
+                }
+                
+                // 移動交通費データを収集
+                for (let i = 1; i <= this.travelCount; i++) {
+                    const entry = document.getElementById(`travel-${i}`);
+                    if (entry) {
+                        // 簡潔表示の場合は、保存されたデータセットから取得
+                        if (entry.classList.contains('confirmed-entry')) {
+                            const date = entry.dataset.date;
+                            const weekday = entry.dataset.weekday;
+                            const transport = entry.dataset.transport;
+                            const departure = entry.dataset.departure;
+                            const arrival = entry.dataset.arrival;
+                            const destination = entry.dataset.destination;
+                            const cost = entry.dataset.cost;
+                            const details = entry.dataset.details;
+                            
+                            if (date && cost) {
+                                entries.push({
+                                    date,
+                                    weekday,
+                                    transport,
+                                    departure,
+                                    arrival,
+                                    destination,
+                                    cost,
+                                    details
+                                });
+                            }
+                        } else {
+                            // 通常の入力フォームの場合
+                            const date = document.getElementById(`travel-date-${i}`)?.value;
+                            const weekday = document.getElementById(`travel-weekday-${i}`)?.value;
+                            const transport = document.getElementById(`travel-transport-${i}`)?.value;
+                            const departure = document.getElementById(`travel-departure-${i}`)?.value;
+                            const arrival = document.getElementById(`travel-arrival-${i}`)?.value;
+                            const destination = document.getElementById(`travel-destination-${i}`)?.value;
+                            const cost = document.getElementById(`travel-cost-${i}`)?.value;
+                            const details = document.getElementById(`travel-details-${i}`)?.value;
+                            
+                            if (date && cost) {
+                                entries.push({
+                                    date,
+                                    weekday,
+                                    transport,
+                                    departure,
+                                    arrival,
+                                    destination,
+                                    cost,
+                                    details
+                                });
+                            }
+                        }
+                    }
+                }
+                
+                return entries;
+            },
+
+
+            downloadAsExcel: function(basicInfo, entries) {
+                const formatMonth = (monthStr) => {
+                    if (!monthStr) return '';
+                    const [year, month] = monthStr.split('-');
+                    return `${year}年${parseInt(month)}月`;
+                };
+
+                const monthStr = formatMonth(basicInfo.month).replace('年', '').replace('月', '');
+                
+                // シンプルなHTMLファイルを生成してエクセルで開く
+                this.downloadAsExcelHTML(basicInfo, entries, monthStr);
+            },
+
+            // ExcelJSを使用してエクセルファイルを生成
+            generateExcelWithExcelJS: async function(basicInfo, entries, monthStr) {
+                try {
+                    const workbook = new ExcelJS.Workbook();
+                    const worksheet = workbook.addWorksheet(`B 交通費 ${monthStr}`);
+
+                    // 列幅を設定
+                    worksheet.columns = [
+                        { width: 2 },   // A列
+                        { width: 12 },  // B列
+                        { width: 15 },  // C列
+                        { width: 10 },  // D列
+                        { width: 8 },   // E列
+                        { width: 8 },   // F列
+                        { width: 8 },   // G列
+                        { width: 15 },  // H列
+                        { width: 10 },  // I列
+                        { width: 8 },   // J列
+                        { width: 8 },   // K列
+                        { width: 8 },   // L列
+                        { width: 15 },  // M列
+                        { width: 15 }   // N列
+                    ];
+
+                    // 1行目: タイトル
+                    worksheet.mergeCells('A1:N1');
+                    const titleCell = worksheet.getCell('A1');
+                    titleCell.value = '交通費・移動にかかる交通費報告書';
+                    titleCell.font = { size: 14, bold: true };
+                    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+                    // 3行目: 基本情報
+                    worksheet.mergeCells('A3:N3');
+                    const infoCell = worksheet.getCell('A3');
+                    infoCell.value = `所属: ${basicInfo.department} 氏名: ${basicInfo.name} ${formatMonth(basicInfo.month)} ${this.formatSubmitDate(basicInfo.submitDate)}`;
+                    infoCell.alignment = { horizontal: 'left', vertical: 'middle' };
+
+                    // 5行目: セクションヘッダー
+                    worksheet.mergeCells('A5:N5');
+                    const sectionCell = worksheet.getCell('A5');
+                    sectionCell.value = '通勤交通費移動にかかる交通費';
+                    sectionCell.font = { bold: true };
+                    sectionCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    sectionCell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFE0E0E0' }
+                    };
+
+                    // 6行目: 中段ヘッダー
+                    worksheet.mergeCells('A6:C6');
+                    worksheet.getCell('A6').value = '勤務日';
+                    worksheet.mergeCells('D6:E6');
+                    worksheet.getCell('D6').value = '勤務部門';
+                    worksheet.mergeCells('F6:I6');
+                    worksheet.getCell('F6').value = '交通費';
+                    worksheet.mergeCells('J6:K6');
+                    worksheet.getCell('J6').value = '行き先';
+                    worksheet.mergeCells('L6:M6');
+                    worksheet.getCell('L6').value = '交通手段';
+
+                    // 7行目: 下段ヘッダー
+                    worksheet.getCell('B7').value = '勤務日';
+                    worksheet.getCell('C7').value = '交通手段';
+                    worksheet.getCell('D7').value = '出発';
+                    worksheet.getCell('E7').value = '到着';
+                    worksheet.getCell('F7').value = '交通費';
+                    worksheet.getCell('G7').value = '行き先';
+                    worksheet.getCell('H7').value = '交通手段';
+                    worksheet.getCell('I7').value = '出発';
+                    worksheet.getCell('J7').value = '到着';
+                    worksheet.getCell('K7').value = '別途交通費';
+                    worksheet.getCell('L7').value = 'その他詳細';
+
+                    // ヘッダー行のスタイルを適用
+                    for (let col = 1; col <= 14; col++) {
+                        const cell = worksheet.getCell(6, col);
+                        cell.font = { bold: true };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        cell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: 'FFE0E0E0' }
+                        };
+                        cell.border = {
+                            top: { style: 'thin' },
+                            left: { style: 'thin' },
+                            bottom: { style: 'thin' },
+                            right: { style: 'thin' }
+                        };
+                    }
+
+                    for (let col = 1; col <= 14; col++) {
+                        const cell = worksheet.getCell(7, col);
+                        cell.font = { bold: true };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        cell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: 'FFE0E0E0' }
+                        };
+                        cell.border = {
+                            top: { style: 'thin' },
+                            left: { style: 'thin' },
+                            bottom: { style: 'thin' },
+                            right: { style: 'thin' }
+                        };
+                    }
+
+                    // データを日付ごとにグループ化
+                    const groupedEntries = {};
+                    entries.forEach(entry => {
+                        if (!entry.date) return;
+                        if (!groupedEntries[entry.date]) {
+                            groupedEntries[entry.date] = [];
+                        }
+                        groupedEntries[entry.date].push(entry);
+                    });
+                    let currentRow = 8;
+
+                    Object.keys(groupedEntries).sort().forEach(dateKey => {
+                        const dayEntries = groupedEntries[dateKey];
+                        const firstEntry = dayEntries[0];
+                        const dateDisplay = this.formatDate(firstEntry.date);
+                        const dayOfWeek = new Date(firstEntry.date).toLocaleDateString('ja-JP', { weekday: 'short' });
+                        
+                        dayEntries.forEach((entry, index) => {
+                            if (index === 0) {
+                                // 最初の行：日付と勤務部門を表示
+                                worksheet.getCell(currentRow, 2).value = `${dateDisplay} ${dayOfWeek}`;
+                                worksheet.getCell(currentRow, 4).value = entry.department || '';
+                                // 通勤交通費の列（C-G列）
+                                worksheet.getCell(currentRow, 3).value = entry.transport || '';
+                                worksheet.getCell(currentRow, 4).value = entry.departure || '';
+                                worksheet.getCell(currentRow, 5).value = entry.arrival || '';
+                                worksheet.getCell(currentRow, 6).value = entry.cost || '';
+                                // 移動にかかる交通費の列（G-L列）
+                                worksheet.getCell(currentRow, 7).value = entry.destination || '';
+                                worksheet.getCell(currentRow, 8).value = entry.transport || '';
+                                worksheet.getCell(currentRow, 9).value = entry.departure || '';
+                                worksheet.getCell(currentRow, 10).value = entry.arrival || '';
+                                worksheet.getCell(currentRow, 11).value = entry.cost || '';
+                                worksheet.getCell(currentRow, 12).value = entry.details || '';
+                            } else {
+                                // 2行目以降：日付と勤務部門は空白
+                                // 通勤交通費の列（C-G列）
+                                worksheet.getCell(currentRow, 3).value = entry.transport || '';
+                                worksheet.getCell(currentRow, 4).value = entry.departure || '';
+                                worksheet.getCell(currentRow, 5).value = entry.arrival || '';
+                                worksheet.getCell(currentRow, 6).value = entry.cost || '';
+                                // 移動にかかる交通費の列（G-L列）
+                                worksheet.getCell(currentRow, 7).value = entry.destination || '';
+                                worksheet.getCell(currentRow, 8).value = entry.transport || '';
+                                worksheet.getCell(currentRow, 9).value = entry.departure || '';
+                                worksheet.getCell(currentRow, 10).value = entry.arrival || '';
+                                worksheet.getCell(currentRow, 11).value = entry.cost || '';
+                                worksheet.getCell(currentRow, 12).value = entry.details || '';
+                            }
+
+                            // データ行の罫線を設定
+                            for (let col = 1; col <= 14; col++) {
+                                const cell = worksheet.getCell(currentRow, col);
+                                cell.border = {
+                                    top: { style: 'thin' },
+                                    left: { style: 'thin' },
+                                    bottom: { style: 'thin' },
+                                    right: { style: 'thin' }
+                                };
+                            }
+
+                            currentRow++;
+                        });
+                    });
+
+                    // 合計行
+                    worksheet.mergeCells(`A${currentRow}:B${currentRow}`);
+                    worksheet.getCell(`A${currentRow}`).value = '合計:';
+                    worksheet.getCell(`C${currentRow}`).value = this.calculateTotalCost(entries).toLocaleString();
+                    worksheet.getCell(`A${currentRow}`).font = { bold: true };
+
+                    // 合計行の罫線を設定
+                    for (let col = 1; col <= 14; col++) {
+                        const cell = worksheet.getCell(currentRow, col);
+                        cell.border = {
+                            top: { style: 'thin' },
+                            left: { style: 'thin' },
+                            bottom: { style: 'thin' },
+                            right: { style: 'thin' }
+                        };
+                    }
+
+                    // ファイルをダウンロード
+                    const buffer = await workbook.xlsx.writeBuffer();
+                    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `野中交通費${monthStr}.xlsx`);
+                    link.style.display = 'none';
+                    
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    
+                    this.showStatus('エクセルファイル（.xlsx形式）を生成しました', 'success');
+                    
+                } catch (error) {
+                    console.error('エクセル生成エラー:', error);
+                    this.showStatus('エクセルファイルの生成に失敗しました', 'error');
+                }
+            },
+
+            formatSubmitDate: function(dateStr) {
+                if (!dateStr) return '';
+                const date = new Date(dateStr);
+                return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+            },
+
+            // エクセル用HTMLファイルを生成
+            downloadAsExcelHTML: function(basicInfo, entries, monthStr) {
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return `${date.getMonth() + 1}月${date.getDate()}日`;
+                };
+
+                const formatMonth = (monthStr) => {
+                    if (!monthStr) return '';
+                    const [year, month] = monthStr.split('-');
+                    return `${year}年${parseInt(month)}月`;
+                };
+
+                const formatSubmitDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+                };
+
+                // データを日付ごとにグループ化
+                const groupedEntries = {};
+                entries.forEach(entry => {
+                    if (!entry.date) return;
+                    if (!groupedEntries[entry.date]) {
+                        groupedEntries[entry.date] = [];
+                    }
+                    groupedEntries[entry.date].push(entry);
+                });
+                
+                let html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+    <meta charset="UTF-8">
+    <meta name="ProgId" content="Excel.Sheet">
+    <meta name="Generator" content="Microsoft Excel 15">
+    <title>B 交通費 ${monthStr}</title>
+    <!--[if gte mso 9]>
+    <xml>
+        <x:ExcelWorkbook>
+            <x:ExcelWorksheets>
+                <x:ExcelWorksheet>
+                    <x:Name>B 交通費 ${monthStr}</x:Name>
+                    <x:WorksheetOptions>
+                        <x:DefaultRowHeight>285</x:DefaultRowHeight>
+                    </x:WorksheetOptions>
+                </x:ExcelWorksheet>
+            </x:ExcelWorksheets>
+        </x:ExcelWorkbook>
+    </xml>
+    <![endif]-->
+    <style>
+        table { border-collapse: collapse; width: 100%; font-family: "MS Gothic", monospace; font-size: 12px; }
+        .title { font-weight: bold; font-size: 14px; text-align: center; }
+        .header { font-weight: bold; background-color: #E0E0E0; text-align: center; border: 1px solid #000000; padding: 4px; }
+        .data { border: 1px solid #000000; padding: 4px; }
+        .total { font-weight: bold; border: 1px solid #000000; padding: 4px; }
+        .merge-title { font-weight: bold; font-size: 14px; text-align: center; }
+        .merge-info { text-align: left; }
+        .merge-section { font-weight: bold; text-align: center; background-color: #E0E0E0; }
+    </style>
+</head>
+<body>
+    <table>
+        <tr>
+            <td class="merge-title" colspan="11">交通費・移動にかかる交通費報告書</td>
+        </tr>
+        <tr><td colspan="11" style="height: 10px;"></td></tr>
+        <tr>
+            <td class="merge-info" colspan="11">所属: ${basicInfo.department} 氏名: ${basicInfo.name} ${formatMonth(basicInfo.month)} ${formatSubmitDate(basicInfo.submitDate)}</td>
+        </tr>
+        <tr><td colspan="11" style="height: 10px;"></td></tr>
+        <tr>
+            <td class="merge-section" colspan="11">通勤交通費移動にかかる交通費</td>
+        </tr>
+        <tr>
+            <td class="header">勤務日</td>
+            <td class="header">交通手段</td>
+            <td class="header">出発</td>
+            <td class="header">到着</td>
+            <td class="header">交通費</td>
+            <td class="header">行き先</td>
+            <td class="header">交通手段</td>
+            <td class="header">別途交通費</td>
+            <td class="header">出発</td>
+            <td class="header">到着</td>
+            <td class="header">その他詳細</td>
+        </tr>`;
+
+                let totalCost = 0;
+                Object.keys(groupedEntries).sort().forEach(dateKey => {
+                    const dayEntries = groupedEntries[dateKey];
+                    const firstEntry = dayEntries[0];
+                    const dateDisplay = formatDate(firstEntry.date);
+                    const dayOfWeek = new Date(firstEntry.date).toLocaleDateString('ja-JP', { weekday: 'short' });
+                    
+                    dayEntries.forEach((entry, index) => {
+                        if (index === 0) {
+                            // 最初の行：日付を表示
+                            html += `
+        <tr>
+            <td class="data">${dateDisplay} ${dayOfWeek}</td>
+            <td class="data">${entry.transport || ''}</td>
+            <td class="data">${entry.departure || ''}</td>
+            <td class="data">${entry.arrival || ''}</td>
+            <td class="data">${entry.cost || ''}</td>
+            <td class="data">${entry.destination || ''}</td>
+            <td class="data">${entry.transport || ''}</td>
+            <td class="data">${entry.cost || ''}</td>
+            <td class="data">${entry.departure || ''}</td>
+            <td class="data">${entry.arrival || ''}</td>
+            <td class="data">${entry.details || ''}</td>
+        </tr>`;
+                        } else {
+                            // 2行目以降：日付は空白
+                            html += `
+        <tr>
+            <td class="data"></td>
+            <td class="data">${entry.transport || ''}</td>
+            <td class="data">${entry.departure || ''}</td>
+            <td class="data">${entry.arrival || ''}</td>
+            <td class="data">${entry.cost || ''}</td>
+            <td class="data">${entry.destination || ''}</td>
+            <td class="data">${entry.transport || ''}</td>
+            <td class="data">${entry.cost || ''}</td>
+            <td class="data">${entry.departure || ''}</td>
+            <td class="data">${entry.arrival || ''}</td>
+            <td class="data">${entry.details || ''}</td>
+        </tr>`;
+                        }
+                        
+                        totalCost += parseInt(entry.cost) || 0;
+                    });
+                });
+
+                // 合計行
+                html += `
+        <tr>
+            <td class="total" colspan="4">合計:</td>
+            <td class="total">${totalCost.toLocaleString()}</td>
+            <td class="data"></td>
+            <td class="data"></td>
+            <td class="data"></td>
+            <td class="data"></td>
+            <td class="data"></td>
+            <td class="data"></td>
+            <td class="data"></td>
+            <td class="data"></td>
+            <td class="data"></td>
+        </tr>
+    </table>
+</body>
+</html>`;
+
+                // HTMLファイルをダウンロード
+                const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                
+                link.setAttribute('href', url);
+                link.setAttribute('download', `野中交通費${monthStr}.xls`);
+                link.style.display = 'none';
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                this.showStatus('エクセルファイル（.xls形式）を生成しました', 'success');
+            },
+
+            // エクセルスタイルを適用
+            applyExcelStyles: function(ws, dataRows) {
+                // スタイル定義
+                const styles = {
+                    title: {
+                        font: { bold: true, size: 16 },
+                        alignment: { horizontal: 'center', vertical: 'center' }
+                    },
+                    header: {
+                        font: { bold: true },
+                        fill: { fgColor: { rgb: 'F0F0F0' } },
+                        alignment: { horizontal: 'center', vertical: 'center' },
+                        border: {
+                            top: { style: 'thin', color: { rgb: '000000' } },
+                            bottom: { style: 'thin', color: { rgb: '000000' } },
+                            left: { style: 'thin', color: { rgb: '000000' } },
+                            right: { style: 'thin', color: { rgb: '000000' } }
+                        }
+                    },
+                    data: {
+                        border: {
+                            top: { style: 'thin', color: { rgb: '000000' } },
+                            bottom: { style: 'thin', color: { rgb: '000000' } },
+                            left: { style: 'thin', color: { rgb: '000000' } },
+                            right: { style: 'thin', color: { rgb: '000000' } }
+                        }
+                    },
+                    total: {
+                        font: { bold: true },
+                        alignment: { horizontal: 'right' },
+                        border: {
+                            top: { style: 'thin', color: { rgb: '000000' } },
+                            bottom: { style: 'thin', color: { rgb: '000000' } },
+                            left: { style: 'thin', color: { rgb: '000000' } },
+                            right: { style: 'thin', color: { rgb: '000000' } }
+                        }
+                    }
+                };
+
+                // 各セルにスタイルを適用
+                for (let row = 0; row < dataRows; row++) {
+                    for (let col = 0; col < 13; col++) {
+                        const cellRef = XLSX.utils.encode_cell({ r: row, c: col });
+                        
+                        if (!ws[cellRef]) continue;
+                        
+                        // セルスタイルを初期化
+                        if (!ws[cellRef].s) ws[cellRef].s = {};
+                        
+                        // タイトル行（1行目）
+                        if (row === 0) {
+                            Object.assign(ws[cellRef].s, styles.title);
+                        }
+                        // ヘッダー行（6行目）
+                        else if (row === 5) {
+                            Object.assign(ws[cellRef].s, styles.header);
+                        }
+                        // 合計行（最後の行）
+                        else if (row === dataRows - 1) {
+                            Object.assign(ws[cellRef].s, styles.total);
+                        }
+                        // データ行
+                        else if (row > 5) {
+                            Object.assign(ws[cellRef].s, styles.data);
+                        }
+                    }
+                }
+            },
+
+            prepareExcelData: function(basicInfo, entries) {
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return `${date.getMonth() + 1}月${date.getDate()}日`;
+                };
+
+                const formatMonth = (monthStr) => {
+                    if (!monthStr) return '';
+                    const [year, month] = monthStr.split('-');
+                    return `${year}年${parseInt(month)}月`;
+                };
+
+                const formatSubmitDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+                };
+
+                // データを日付ごとにグループ化
+                const groupedEntries = {};
+                entries.forEach(entry => {
+                    if (!entry.date) return;
+                    if (!groupedEntries[entry.date]) {
+                        groupedEntries[entry.date] = [];
+                    }
+                    groupedEntries[entry.date].push(entry);
+                });
+                
+                let data = [];
+                
+                // 1行目: タイトル
+                data.push(['', '交通費・移動にかかる交通費報告書', '', '', '', '']);
+                
+                // 2行目: 空行
+                data.push(['', '', '', '', '', '']);
+                
+                // 3行目: 基本情報
+                data.push(['', `所属：${basicInfo.department} 氏名：${basicInfo.name} ${formatMonth(basicInfo.month)} ${formatSubmitDate(basicInfo.submitDate)}`, '', '', '', '']);
+                
+                // 4行目: 空行
+                data.push(['', '', '', '', '', '']);
+                
+                // 5行目: セクションヘッダー
+                data.push(['', '通勤交通費移動にかかる交通費', '', '', '', '']);
+                
+                // 6行目: 列ヘッダー
+                data.push(['', '勤務日', '勤務部門', '交通手段', '出発', '到着', '交通費', '行き先', '交通手段', '出発', '到着', '別途交通費', 'その他詳細']);
+
+                // データ行を生成
+                Object.keys(groupedEntries).sort().forEach(dateKey => {
+                    const dayEntries = groupedEntries[dateKey];
+                    const firstEntry = dayEntries[0];
+                    const dateDisplay = formatDate(firstEntry.date);
+                    const dayOfWeek = new Date(firstEntry.date).toLocaleDateString('ja-JP', { weekday: 'short' });
+                    
+                    dayEntries.forEach((entry, index) => {
+                        if (index === 0) {
+                            // 最初の行：日付と勤務部門を表示
+                            data.push(['', `${dateDisplay} ${dayOfWeek}`, entry.department || '', entry.transport || '', entry.departure || '', entry.arrival || '', entry.cost || '', entry.destination || '', entry.transport || '', entry.departure || '', entry.arrival || '', entry.cost || '', entry.details || '']);
+                        } else {
+                            // 2行目以降：日付と勤務部門は空白
+                            data.push(['', '', '', entry.transport || '', entry.departure || '', entry.arrival || '', entry.cost || '', entry.destination || '', entry.transport || '', entry.departure || '', entry.arrival || '', entry.cost || '', entry.details || '']);
+                        }
+                    });
+                });
+
+                // 合計行
+                const totalCost = this.calculateTotalCost(entries);
+                data.push(['', '合計: ', totalCost.toLocaleString(), '', '', '', '', '', '', '', '', '', '']);
+                
+                return data;
+            },
+
+            generateCSVContent: function(basicInfo, entries) {
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return `${date.getMonth() + 1}月${date.getDate()}日`;
+                };
+
+                const formatMonth = (monthStr) => {
+                    if (!monthStr) return '';
+                    const [year, month] = monthStr.split('-');
+                    return `${year}年${parseInt(month)}月`;
+                };
+
+                const formatSubmitDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+                };
+
+                // BOMを追加してUTF-8エンコーディングを明示
+                let csv = '\uFEFF';
+                
+                // 1行目: タイトル（C1-F1結合セル相当）
+                csv += ',,交通費・移動にかかる交通費報告書,,,\n';
+                
+                // 2行目: 空行
+                csv += '\n';
+                
+                // 3行目: 基本情報（B3-F3結合セル相当）
+                csv += `,所属：${basicInfo.department} 氏名：${basicInfo.name} ${formatMonth(basicInfo.month)} ${formatSubmitDate(basicInfo.submitDate)}\n`;
+                
+                // 4行目: 空行
+                csv += '\n';
+                
+                // 5行目: セクションヘッダー（B5-F5結合セル相当）
+                csv += ',通勤交通費移動にかかる交通費\n';
+                
+                // 6行目: 列ヘッダー
+                csv += ',勤務日,勤務部門,交通手段,出発,到着,交通費,行き先,交通手段,出発,到着,別途交通費,その他詳細\n';
+
+                // データを日付ごとにグループ化
+                const groupedEntries = {};
+                entries.forEach(entry => {
+                    if (!entry.date) return;
+                    if (!groupedEntries[entry.date]) {
+                        groupedEntries[entry.date] = [];
+                    }
+                    groupedEntries[entry.date].push(entry);
+                });
+                
+                // データ行を生成
+                Object.keys(groupedEntries).sort().forEach(dateKey => {
+                    const dayEntries = groupedEntries[dateKey];
+                    const firstEntry = dayEntries[0];
+                    const dateDisplay = formatDate(firstEntry.date);
+                    const dayOfWeek = new Date(firstEntry.date).toLocaleDateString('ja-JP', { weekday: 'short' });
+                    
+                    dayEntries.forEach((entry, index) => {
+                        if (index === 0) {
+                            // 最初の行：日付と勤務部門を表示
+                            csv += `,${dateDisplay} ${dayOfWeek},${entry.department || ''},${entry.transport || ''},${entry.departure || ''},${entry.arrival || ''},${entry.cost || ''},${entry.destination || ''},${entry.transport || ''},${entry.departure || ''},${entry.arrival || ''},${entry.cost || ''},${entry.details || ''}\n`;
+                        } else {
+                            // 2行目以降：日付と勤務部門は空白
+                            csv += `,,${entry.transport || ''},${entry.departure || ''},${entry.arrival || ''},${entry.cost || ''},${entry.destination || ''},${entry.transport || ''},${entry.departure || ''},${entry.arrival || ''},${entry.cost || ''},${entry.details || ''}\n`;
+                        }
+                    });
+                });
+
+                // 合計行
+                const totalCost = this.calculateTotalCost(entries);
+                csv += `,合計: ,${totalCost.toLocaleString()}\n`;
+                
+                return csv;
+            },
+
+
+            // 合計金額を計算
+            calculateTotalCost: function(entries) {
+                return entries.reduce((total, entry) => {
+                    return total + (parseInt(entry.cost) || 0);
+                }, 0);
+            },
+
+            loadFromCalendar: function() {
+                this.showStatus('カレンダー連携機能は準備中です', 'info');
+            },
+
+            openSlackLogin: function() {
+                // Slackログインページを新しいタブで開く
+                window.open('https://slack.com/signin', '_blank');
+                this.showStatus('Slackログインページを開きました', 'success');
+            },
+
+            // よく行く場所用の乗換案内で検索を開く
+            openTransitSearchForFavorite: function() {
+                const fromStation = document.getElementById('favoriteFromStation').value.trim();
+                const toStation = document.getElementById('favoriteStation').value.trim();
+                
+                if (!fromStation || !toStation) {
+                    this.showStatus('出発と到着を入力してください', 'error');
+                    return;
+                }
+                
+                // Yahoo!乗換案内のURLを構築（検索結果を直接表示）
+                const baseUrl = 'https://transit.yahoo.co.jp/search/result';
+                const searchUrl = `${baseUrl}?from=${encodeURIComponent(fromStation)}&to=${encodeURIComponent(toStation)}&fromgid=&togid=&flatlon=&tlatlon=&via=&viacode=&y=2025&m=09&d=25&hh=18&m1=0&m2=0&type=1&ticket=ic&al=1&shin=1&ex=1&hb=1&lb=1&sr=1&s=0&expkind=1&ws=2&kw=${encodeURIComponent(fromStation)}`;
+                
+                // 新しいタブで開く
+                window.open(searchUrl, '_blank');
+                this.showStatus('乗換案内で検索を開始しました', 'success');
+            },
+
+
+            // ステータスメッセージを表示
+            showStatus: function(message, type) {
+                console.log('showStatus called:', message, type);
+                const statusDiv = document.getElementById('statusMessage');
+                if (!statusDiv) {
+                    console.error('statusMessage element not found');
+                    return;
+                }
+                statusDiv.innerHTML = `<div class="status-message status-${type}">${message}</div>`;
+                console.log('Status message set:', statusDiv.innerHTML);
+                
+                if (this.statusTimer) {
+                    clearTimeout(this.statusTimer);
+                }
+                
+                this.statusTimer = setTimeout(() => {
+                    statusDiv.innerHTML = '';
+                }, 5000);
+            },
+
+            // フィールドエラーを表示
+            showFieldError: function(element, message) {
+                if (!element) return;
+                
+                // エラーフィールドのスタイルを適用
+                element.classList.add('error-field');
+                
+                // エラーメッセージを追加
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-message';
+                errorDiv.textContent = message;
+                errorDiv.id = element.id + '-error';
+                
+                // 要素の親の後に挿入
+                const parent = element.parentNode;
+                if (parent) {
+                    parent.insertBefore(errorDiv, element.nextSibling);
+                }
+            },
+
+            // フィールドエラーをクリア
+            clearFieldErrors: function(type, id) {
+                const prefix = type === 'commuting' ? 'commuting-' : 'travel-';
+                const requiredFields = [
+                    `${prefix}date-${id}`,
+                    `${prefix}weekday-${id}`,
+                    `${prefix}transport-${id}`,
+                    `${prefix}departure-${id}`,
+                    `${prefix}arrival-${id}`,
+                    `${prefix}cost-${id}`
+                ];
+
+                if (type === 'travel') {
+                    requiredFields.push(`${prefix}destination-${id}`);
+                }
+
+                requiredFields.forEach(fieldId => {
+                    const element = document.getElementById(fieldId);
+                    if (element) {
+                        element.classList.remove('error-field');
+                    }
+                    
+                    const errorDiv = document.getElementById(fieldId + '-error');
+                    if (errorDiv) {
+                        errorDiv.remove();
+                    }
+                });
+            },
+
+            // よく行く場所のフィールドエラーを表示
+            showFavoriteFieldError: function(element, message) {
+                if (!element) return;
+                
+                // エラーフィールドのスタイルを適用
+                element.classList.add('error-field');
+                
+                // エラーメッセージを追加
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-message';
+                errorDiv.textContent = message;
+                errorDiv.id = element.id + '-error';
+                
+                // 要素の親の後に挿入
+                const parent = element.parentNode;
+                if (parent) {
+                    parent.insertBefore(errorDiv, element.nextSibling);
+                }
+            },
+
+            // よく行く場所のフィールドエラーをクリア
+            clearFavoriteFieldErrors: function() {
+                const favoriteFields = ['favoriteName', 'favoriteStation', 'favoriteTransport', 'favoriteFromStation'];
+                
+                favoriteFields.forEach(fieldId => {
+                    const element = document.getElementById(fieldId);
+                    if (element) {
+                        element.classList.remove('error-field');
+                    }
+                    
+                    const errorDiv = document.getElementById(fieldId + '-error');
+                    if (errorDiv) {
+                        errorDiv.remove();
+                    }
+                });
+            },
+
+            // 乗換案内で検索を開く
+            openTransitSearch: function(entryId, type) {
+                const prefix = type === 'commuting' ? 'commuting-' : 'travel-';
+                const departure = document.getElementById(`${prefix}departure-${entryId}`).value;
+                const arrival = document.getElementById(`${prefix}arrival-${entryId}`).value;
+                
+                if (!departure || !arrival) {
+                    this.showStatus('出発地と到着地を入力してください', 'error');
+                    return;
+                }
+                
+                // Yahoo!乗換案内のURLを構築（検索結果を直接表示）
+                const baseUrl = 'https://transit.yahoo.co.jp/search/result';
+                const searchUrl = `${baseUrl}?from=${encodeURIComponent(departure)}&to=${encodeURIComponent(arrival)}&fromgid=&togid=&flatlon=&tlatlon=&via=&viacode=&y=2025&m=09&d=25&hh=18&m1=0&m2=0&type=1&ticket=ic&al=1&shin=1&ex=1&hb=1&lb=1&sr=1&s=0&expkind=1&ws=2&kw=${encodeURIComponent(departure)}`;
+                
+                // 新しいタブで開く
+                window.open(searchUrl, '_blank');
+                this.showStatus('乗換案内で検索を開始しました', 'success');
+            },
+
+        };
+
+        // ページ読み込み完了後に初期化
+        document.addEventListener('DOMContentLoaded', function() {
+            App.init();
+            App.updateTemplateStatus();
+        });
+    </script>
+</body>
+</html>
